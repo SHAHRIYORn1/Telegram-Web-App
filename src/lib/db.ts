@@ -1,4 +1,4 @@
-import { Pool } from "pg";
+﻿import { Pool } from "pg";
 
 const globalForDb = globalThis as unknown as {
   pgPool?: Pool;
@@ -14,7 +14,9 @@ export function getPool(): Pool {
     globalForDb.pgPool = new Pool({
       connectionString,
       ssl: { rejectUnauthorized: false },
-      max: 10,
+      max: 5,
+      idleTimeoutMillis: 30000,
+      connectionTimeoutMillis: 10000,
     });
   }
   return globalForDb.pgPool;
@@ -27,7 +29,7 @@ const SEED_PRODUCTS = [
     name_ru: "Медовик Классический",
     desc_uz: "Tabiiy asal, yupqa pishirilgan qatlamlar va mayin smetana-qaymoqli krem.",
     desc_uz_cyrl: "Табиий асал, юпқа пиширилган қатламлар ва майин сметана-қаймоқли крем.",
-    desc_ru: "Натуральный мёд, тонкие коржи и нежный сметанно-сливочный крем.",
+    desc_ru: "Натуральный мёд, тонкие коржи и нежный сметанный крем.",
     price: 185000,
     weight: "1.2 kg",
     category: "classic",
@@ -37,8 +39,8 @@ const SEED_PRODUCTS = [
   },
   {
     name_uz: "Belgiya Shokoladi",
-    name_uz_cyrl: "Бельгия Шоколади",
-    name_ru: "Бельгийский Шоколад",
+    name_uz_cyrl: "Белгия Шоколади",
+    name_ru: "Бельгийский шоколад",
     desc_uz: "Qora shokoladli biskvit, ganash va mayin shokolad mussidan tayyorlangan.",
     desc_uz_cyrl: "Қора шоколадли бисквит, ганаш ва майин шоколад муссидан тайёрланган.",
     desc_ru: "Тёмный шоколадный бисквит, ганаш и нежный шоколадный мусс.",
@@ -52,7 +54,7 @@ const SEED_PRODUCTS = [
   {
     name_uz: "Qulupnayli Red Velvet",
     name_uz_cyrl: "Қулупнайли Red Velvet",
-    name_ru: "Клубничный Красный Бархат",
+    name_ru: "Клубничный Красный бархат",
     desc_uz: "Baxmal biskvit, pishloqli krem (cream cheese) va yangi qulupnay.",
     desc_uz_cyrl: "Бахмал бисквит, пишлоқли крем (cream cheese) ва янги қулупнай.",
     desc_ru: "Бархатный бисквит, сливочный крем-чиз и свежая клубника.",
@@ -66,10 +68,10 @@ const SEED_PRODUCTS = [
   {
     name_uz: "Napoleon Qaymoqli",
     name_uz_cyrl: "Наполеон Қаймоқли",
-    name_ru: "Наполеон Сливочный",
+    name_ru: "Наполеон сливочный",
     desc_uz: "Qarsildoq qatlama xamir va vanilli qaymoqli plombir krem.",
     desc_uz_cyrl: "Қарсилдоқ қатлама хамир ва ванилли қаймоқли пломбир крем.",
-    desc_ru: "Хрустящее слоёное тесто и нежный ванильный крем пломбир.",
+    desc_ru: "Хрустящее слоёное тесто и нежный ванильный пломбирный крем.",
     price: 195000,
     weight: "1.4 kg",
     category: "classic",
@@ -79,11 +81,11 @@ const SEED_PRODUCTS = [
   },
   {
     name_uz: "Bento Mini Vanil-Malina",
-    name_uz_cyrl: "Бенто Мини Ванил-Малина",
-    name_ru: "Бенто Мини Ваниль-Малина",
+    name_uz_cyrl: "Бенто Мини Ваниль-Малина",
+    name_ru: "Бенто мини Ваниль-Малина",
     desc_uz: "2-3 kishilik ixcham sovg'abop tort, malina konfiti va yengil krem.",
     desc_uz_cyrl: "2-3 кишилик ихчам совғабоп торт, малина конфити ва енгил крем.",
-    desc_ru: "Компактный подарочный торт на 2-3 персоны с малиновым конфи.",
+    desc_ru: "Компактный торт на 2-3 персоны с малиновым конфитюром и лёгким кремом.",
     price: 95000,
     weight: "0.5 kg",
     category: "bento",
@@ -94,10 +96,10 @@ const SEED_PRODUCTS = [
   {
     name_uz: "Olaja Qirollik To'y Torti",
     name_uz_cyrl: "Олажа Қироллик Тўй Торти",
-    name_ru: "Королевский Свадебный Торт",
+    name_ru: "Королевский свадебный торт Olaja",
     desc_uz: "Maxsus tadbirlar va to'ylar uchun 2 qavatli, pistali va mevali hashamatli tort.",
     desc_uz_cyrl: "Махсус тадбирлар ва тўйлар учун 2 қаватли, пистали ва мевали ҳашаматли торт.",
-    desc_ru: "Роскошный двухъярусный торт с фисташкой и ягодами для торжеств.",
+    desc_ru: "Роскошный двухъярусный торт с фисташкой и фруктами для особых событий.",
     price: 450000,
     weight: "3.0 kg",
     category: "special",
@@ -163,9 +165,13 @@ async function initSchema() {
       key TEXT PRIMARY KEY,
       value TEXT NOT NULL
     );
+
+    CREATE INDEX IF NOT EXISTS idx_orders_status_created ON orders(status, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_orders_user_created ON orders(telegram_user_id, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_order_items_order ON order_items(order_id);
+    CREATE INDEX IF NOT EXISTS idx_order_items_product ON order_items(product_id);
   `);
 
-  // Seed default prepayment card settings if not set
   await pool.query(`
     INSERT INTO settings (key, value) VALUES
       ('prepayment_card', '8600 0000 0000 0000'),
@@ -173,7 +179,6 @@ async function initSchema() {
     ON CONFLICT (key) DO NOTHING;
   `);
 
-  // Seed sample products if table is empty
   const countRes = await pool.query<{ count: string }>(
     `SELECT COUNT(*)::text AS count FROM products`
   );

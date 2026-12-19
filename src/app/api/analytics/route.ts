@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+﻿import { NextResponse } from "next/server";
 import { ensureSchema, getPool } from "@/lib/db";
 import { getRequestUser } from "@/lib/telegram";
 
@@ -14,6 +14,7 @@ export async function GET(req: Request) {
     const period = url.searchParams.get("period") || "month";
 
     let dateCondition = "";
+    const params: any[] = [];
     if (period === "week") {
       dateCondition = "AND o.created_at >= NOW() - INTERVAL '7 days'";
     } else if (period === "month") {
@@ -22,21 +23,8 @@ export async function GET(req: Request) {
 
     const pool = getPool();
 
-    const summaryRes = await pool.query<{
-      total_orders: string;
-      total_revenue: string;
-      total_cakes: string;
-    }>(`
-      SELECT
-        COUNT(DISTINCT o.id)::text AS total_orders,
-        COALESCE(SUM(oi.unit_price * oi.quantity), 0)::text AS total_revenue,
-        COALESCE(SUM(oi.quantity), 0)::text AS total_cakes
-      FROM orders o
-      LEFT JOIN order_items oi ON oi.order_id = o.id
-      WHERE o.status != 'cancelled' ${dateCondition}
-    `);
-
-    const productSalesRes = await pool.query<{
+    // Single pass aggregation for speed
+    const salesRes = await pool.query<{
       id: number;
       name_uz: string;
       name_uz_cyrl: string;
@@ -46,39 +34,52 @@ export async function GET(req: Request) {
       sold_qty: string;
       revenue: string;
     }>(`
-      SELECT
-        p.id,
-        p.name_uz,
-        p.name_uz_cyrl,
-        p.name_ru,
-        p.price,
-        p.image_url,
-        COALESCE(SUM(CASE WHEN o.id IS NOT NULL THEN oi.quantity ELSE 0 END), 0)::text AS sold_qty,
-        COALESCE(SUM(CASE WHEN o.id IS NOT NULL THEN oi.unit_price * oi.quantity ELSE 0 END), 0)::text AS revenue
+      WITH sales AS (
+        SELECT oi.product_id,
+               SUM(oi.quantity)::int AS sold_qty,
+               SUM(oi.unit_price * oi.quantity)::int AS revenue
+        FROM order_items oi
+        JOIN orders o ON o.id = oi.order_id
+        WHERE o.status != 'cancelled' ${dateCondition}
+        GROUP BY oi.product_id
+      )
+      SELECT p.id, p.name_uz, p.name_uz_cyrl, p.name_ru, p.price, p.image_url,
+             COALESCE(s.sold_qty, 0)::text AS sold_qty,
+             COALESCE(s.revenue, 0)::text AS revenue
       FROM products p
-      LEFT JOIN order_items oi ON oi.product_id = p.id
-      LEFT JOIN orders o ON o.id = oi.order_id AND o.status != 'cancelled' ${dateCondition}
-      GROUP BY p.id
-      ORDER BY sold_qty::int DESC, p.id ASC
+      LEFT JOIN sales s ON s.product_id = p.id
+      ORDER BY COALESCE(s.sold_qty, 0) DESC, p.id ASC
     `);
 
-    const products = productSalesRes.rows.map((r) => ({
+    const products = salesRes.rows.map((r) => ({
       ...r,
-      sold_qty: parseInt(r.sold_qty, 10),
-      revenue: parseInt(r.revenue, 10),
+      sold_qty: parseInt(r.sold_qty, 10) || 0,
+      revenue: parseInt(r.revenue, 10) || 0,
     }));
 
-    const topSelling = products.filter((p) => p.sold_qty > 0).slice(0, 6);
+    const topSelling = products.filter((p) => p.sold_qty > 0).slice(0, 8);
     const notSelling = products.filter((p) => p.sold_qty === 0);
 
-    const s = summaryRes.rows[0];
+    const summary = products.reduce(
+      (acc, p) => {
+        acc.totalCakes += p.sold_qty;
+        acc.totalRevenue += p.revenue;
+        return acc;
+      },
+      { totalOrders: 0, totalRevenue: 0, totalCakes: 0 }
+    );
+
+    // count orders separately (fast)
+    const countRes = await pool.query<{ total_orders: string }>(`
+      SELECT COUNT(*)::text AS total_orders
+      FROM orders o
+      WHERE o.status != 'cancelled' ${dateCondition}
+    `);
+    summary.totalOrders = parseInt(countRes.rows[0]?.total_orders || "0", 10) || 0;
+
     return NextResponse.json({
       period,
-      summary: {
-        totalOrders: parseInt(s?.total_orders || "0", 10),
-        totalRevenue: parseInt(s?.total_revenue || "0", 10),
-        totalCakes: parseInt(s?.total_cakes || "0", 10),
-      },
+      summary,
       topSelling,
       notSelling,
     });

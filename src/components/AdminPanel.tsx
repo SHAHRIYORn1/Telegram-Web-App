@@ -411,46 +411,34 @@ export default function AdminPanel({
                 </div>
 
                 <div className="grid grid-cols-2 gap-1.5 pt-1">
-                  <button
-                    onClick={() => updateOrderStatus(order.id, "preparing")}
-                    className={`py-2 px-2 rounded-xl text-xs font-semibold border transition ${
-                      order.status === "preparing"
-                        ? "bg-blue-600 text-white border-blue-600"
-                        : "bg-blue-50 text-blue-700 border-blue-200"
-                    }`}
-                  >
-                    👨‍🍳 {t.status_preparing}
-                  </button>
-                  <button
-                    onClick={() => updateOrderStatus(order.id, "delivering")}
-                    className={`py-2 px-2 rounded-xl text-xs font-semibold border transition ${
-                      order.status === "delivering"
-                        ? "bg-purple-600 text-white border-purple-600"
-                        : "bg-purple-50 text-purple-700 border-purple-200"
-                    }`}
-                  >
-                    🚚 {t.status_delivering}
-                  </button>
-                  <button
-                    onClick={() => updateOrderStatus(order.id, "delivered")}
-                    className={`py-2 px-2 rounded-xl text-xs font-semibold border transition ${
-                      order.status === "delivered"
-                        ? "bg-emerald-600 text-white border-emerald-600"
-                        : "bg-emerald-50 text-emerald-700 border-emerald-200"
-                    }`}
-                  >
-                    ✅ {t.status_delivered}
-                  </button>
-                  <button
-                    onClick={() => updateOrderStatus(order.id, "cancelled")}
-                    className={`py-2 px-2 rounded-xl text-xs font-semibold border transition ${
-                      order.status === "cancelled"
-                        ? "bg-rose-600 text-white border-rose-600"
-                        : "bg-rose-50 text-rose-700 border-rose-200"
-                    }`}
-                  >
-                    ❌ {t.status_cancelled}
-                  </button>
+                  {(() => {
+                    const isFinal = order.status === "delivered" || order.status === "cancelled";
+                    const allowed: Record<string, string[]> = {
+                      new: ["preparing", "delivering", "delivered", "cancelled"],
+                      preparing: ["delivering", "delivered", "cancelled"],
+                      delivering: ["delivered", "cancelled"],
+                      delivered: [],
+                      cancelled: [],
+                    };
+                    const can = (st: string) => !isFinal && (allowed[order.status] || []).includes(st);
+                    const Btn = ({st, label, activeCls, idleCls}:{st:"preparing"|"delivering"|"delivered"|"cancelled"; label:string; activeCls:string; idleCls:string;}) => (
+                      <button
+                        onClick={() => can(st) && updateOrderStatus(order.id, st)}
+                        disabled={!can(st)}
+                        className={`py-2 px-2 rounded-xl text-xs font-semibold border transition ${order.status === st ? activeCls : idleCls} ${!can(st) ? "opacity-40 cursor-not-allowed" : ""}`}
+                      >
+                        {label}
+                      </button>
+                    );
+                    return (
+                      <>
+                        <Btn st="preparing" label={t.status_preparing} activeCls="bg-blue-600 text-white border-blue-600" idleCls="bg-blue-50 text-blue-700 border-blue-200" />
+                        <Btn st="delivering" label={t.status_delivering} activeCls="bg-purple-600 text-white border-purple-600" idleCls="bg-purple-50 text-purple-700 border-purple-200" />
+                        <Btn st="delivered" label={t.status_delivered} activeCls="bg-emerald-600 text-white border-emerald-600" idleCls="bg-emerald-50 text-emerald-700 border-emerald-200" />
+                        <Btn st="cancelled" label={t.status_cancelled} activeCls="bg-rose-600 text-white border-rose-600" idleCls="bg-rose-50 text-rose-700 border-rose-200" />
+                      </>
+                    );
+                  })()}
                 </div>
               </div>
             ))
@@ -740,9 +728,7 @@ export default function AdminPanel({
                   {t.notSelling}
                 </div>
                 {analytics.notSelling.length === 0 ? (
-                  <p className="text-xs text-emerald-700 font-medium">
-                    🎉 Barcha tortlar sotilmoqda!
-                  </p>
+                  <p className="text-xs text-emerald-700 font-medium">{t.allSold}</p>
                 ) : (
                   <div className="grid grid-cols-1 gap-2">
                     {analytics.notSelling.map((p) => (

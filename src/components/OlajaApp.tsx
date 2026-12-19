@@ -103,6 +103,9 @@ export default function OlajaApp() {
   const [checkoutError, setCheckoutError] = useState("");
   const [copiedCard, setCopiedCard] = useState(false);
 
+  // UI feedback
+  const [toast, setToast] = useState<{ message: string; actionLabel?: string; onAction?: () => void } | null>(null);
+
   // Initialize Telegram WebApp & persisted local preferences
   useEffect(() => {
     const savedLang = localStorage.getItem("olaja_lang") as Lang | null;
@@ -241,6 +244,12 @@ export default function OlajaApp() {
     window.Telegram?.WebApp?.HapticFeedback?.impactOccurred?.(style);
   };
 
+  const showToast = (message: string, actionLabel?: string, onAction?: () => void) => {
+    setToast({ message, actionLabel, onAction });
+    window.clearTimeout((showToast as any)._t);
+    (showToast as any)._t = window.setTimeout(() => setToast(null), 5000);
+  };
+
   const toggleFavorite = async (productId: number) => {
     haptic("light");
     const wasFav = favoriteIds.includes(productId);
@@ -267,6 +276,7 @@ export default function OlajaApp() {
       }
       return [...prev, { product, quantity: 1 }];
     });
+    showToast(t.cartToast, t.viewCart, () => { setTab("cart"); setToast(null); });
   };
 
   const updateQty = (productId: number, delta: number) => {
@@ -313,7 +323,20 @@ export default function OlajaApp() {
     e.preventDefault();
     setCheckoutError("");
 
-    if (!customerName.trim() || !phone.trim() || !address.trim()) {
+    const nameOk = customerName.trim().length >= 2;
+    const phoneDigits = phone.replace(/\D/g, "");
+    const phoneOk = phoneDigits.length >= 9 && phoneDigits.length <= 15;
+    const addressOk = address.trim().length >= 5;
+
+    if (!nameOk || !phone.trim() || !address.trim()) {
+      setCheckoutError(t.fillRequired);
+      return;
+    }
+    if (!phoneOk) {
+      setCheckoutError(t.invalidPhone);
+      return;
+    }
+    if (!addressOk) {
       setCheckoutError(t.fillRequired);
       return;
     }
@@ -407,13 +430,13 @@ export default function OlajaApp() {
               </div>
 
               <p className="text-[11px] font-semibold tracking-[0.25em] text-caramel-600 uppercase mb-2">
-                Olaja To'rt Markazi
+                {t.welcomeTag}
               </p>
               <h2 className="font-serif text-[28px] leading-tight font-bold text-cocoa-900 mb-2">
-                {welcomeName ? `Xush kelibsiz, ${welcomeName}!` : "Xush kelibsiz!"}
+                {welcomeName ? t.welcomeTitleName.replace('{name}', welcomeName) : t.welcomeTitle}
               </h2>
               <p className="text-sm text-cocoa-700/75 leading-relaxed max-w-[280px] mb-6">
-                Sizni ko'rganimizdan xursandmiz. Marhamat, o'zingizga yoqqan tortni tanlang — biz mehr bilan tayyorlab beramiz.
+                {t.welcomeDesc}
               </p>
 
               <div className="grid grid-cols-3 gap-3 w-full mb-6">
@@ -421,19 +444,19 @@ export default function OlajaApp() {
                   <div className="w-8 h-8 rounded-xl bg-berry-50 text-berry-500 flex items-center justify-center mx-auto mb-1.5">
                     <CakeSlice className="w-4 h-4" />
                   </div>
-                  <p className="text-[10px] font-semibold text-cocoa-800 leading-tight">Har kuni yangi</p>
+                  <p className="text-[10px] font-semibold text-cocoa-800 leading-tight">{t.featFresh}</p>
                 </div>
                 <div className="bg-white rounded-2xl p-3 border border-cream-200/80 shadow-sm">
                   <div className="w-8 h-8 rounded-xl bg-caramel-400/15 text-caramel-600 flex items-center justify-center mx-auto mb-1.5">
                     <Heart className="w-4 h-4" />
                   </div>
-                  <p className="text-[10px] font-semibold text-cocoa-800 leading-tight">Mehr bilan</p>
+                  <p className="text-[10px] font-semibold text-cocoa-800 leading-tight">{t.featLove}</p>
                 </div>
                 <div className="bg-white rounded-2xl p-3 border border-cream-200/80 shadow-sm">
                   <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto mb-1.5">
                     <Truck className="w-4 h-4" />
                   </div>
-                  <p className="text-[10px] font-semibold text-cocoa-800 leading-tight">Tez yetkazish</p>
+                  <p className="text-[10px] font-semibold text-cocoa-800 leading-tight">{t.featFast}</p>
                 </div>
               </div>
 
@@ -441,10 +464,10 @@ export default function OlajaApp() {
                 onClick={dismissWelcome}
                 className="w-full py-4 rounded-2xl bg-gradient-to-r from-cocoa-900 via-cocoa-800 to-berry-600 text-cream-50 font-bold text-[15px] shadow-glow flex items-center justify-center gap-2 active:scale-[0.98] transition-transform"
               >
-                Menyuni ko'rish
+                {t.welcomeCta}
                 <ChevronRight className="w-4 h-4" />
               </button>
-              <p className="mt-3 text-[11px] text-cocoa-700/50">Buyurtma berish uchun qulay va tez</p>
+              <p className="mt-3 text-[11px] text-cocoa-700/50">{t.welcomeNote}</p>
             </div>
           </div>
         </div>
@@ -499,7 +522,7 @@ export default function OlajaApp() {
               <div className="relative z-10 max-w-[78%]">
                 <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/12 border border-white/10 text-[11px] font-semibold mb-3 backdrop-blur-sm">
                   <span className="w-1.5 h-1.5 rounded-full bg-caramel-300 animate-pulse" />
-                  Yangi pishirilgan tortlar
+                  {t.heroBadge}
                 </div>
                 <h2 className="font-serif text-[26px] font-bold leading-[1.15] mb-2">
                   {t.heroTitle}
@@ -553,11 +576,11 @@ export default function OlajaApp() {
             {/* Section title */}
             <div className="flex items-end justify-between">
               <div>
-                <p className="text-[11px] font-semibold text-caramel-600 uppercase tracking-[0.18em]">Menyumuz</p>
-                <h3 className="font-serif text-[22px] font-bold text-cocoa-900 leading-tight">Tanlovingizni qiling</h3>
+                <p className="text-[11px] font-semibold text-caramel-600 uppercase tracking-[0.18em]">{t.menuEyebrow}</p>
+                <h3 className="font-serif text-[22px] font-bold text-cocoa-900 leading-tight">{t.menuTitle}</h3>
               </div>
               <span className="text-[11px] font-semibold text-cocoa-700/50 bg-white px-2.5 py-1 rounded-full border border-cream-200">
-                {filteredProducts.length} ta
+                {t.itemsCount.replace('{count}', String(filteredProducts.length))}
               </span>
             </div>
 
@@ -580,8 +603,8 @@ export default function OlajaApp() {
                 <div className="w-16 h-16 rounded-full bg-cream-100 flex items-center justify-center mx-auto mb-3">
                   <Search className="w-7 h-7 text-caramel-500" />
                 </div>
-                <p className="font-serif text-lg font-bold text-cocoa-900 mb-1">Hech narsa topilmadi</p>
-                <p className="text-sm text-cocoa-700/60">Boshqa nom yoki kategoriya bilan qidiring</p>
+                <p className="font-serif text-lg font-bold text-cocoa-900 mb-1">{t.nothingFound}</p>
+                <p className="text-sm text-cocoa-700/60">{t.nothingFoundDesc}</p>
               </div>
             ) : (
               <div className="grid grid-cols-2 gap-3">
@@ -677,7 +700,7 @@ export default function OlajaApp() {
         {tab === "favorites" && (
           <div className="space-y-4 animate-fade-in">
             <div>
-              <p className="text-[11px] font-semibold text-caramel-600 uppercase tracking-[0.18em]">Sizga yoqqanlar</p>
+              <p className="text-[11px] font-semibold text-caramel-600 uppercase tracking-[0.18em]">{t.tabFavorites}</p>
               <h2 className="font-serif text-[26px] font-bold text-cocoa-900 leading-tight">{t.favoritesTitle}</h2>
             </div>
             {favoriteProducts.length === 0 ? (
@@ -685,7 +708,7 @@ export default function OlajaApp() {
                 <div className="w-20 h-20 rounded-full bg-berry-50 flex items-center justify-center mx-auto mb-4">
                   <Heart className="w-9 h-9 text-berry-400" />
                 </div>
-                <h3 className="font-serif text-xl font-bold text-cocoa-900 mb-2">Hali saqlanmagan</h3>
+                <h3 className="font-serif text-xl font-bold text-cocoa-900 mb-2">{t.noFavTitle}</h3>
                 <p className="text-sm text-cocoa-700/65 mb-5 leading-relaxed">{t.favoritesEmpty}</p>
                 <button
                   onClick={() => setTab("menu")}
@@ -736,7 +759,7 @@ export default function OlajaApp() {
         {tab === "cart" && (
           <div className="space-y-4 animate-fade-in">
             <div>
-              <p className="text-[11px] font-semibold text-caramel-600 uppercase tracking-[0.18em]">Buyurtmangiz</p>
+              <p className="text-[11px] font-semibold text-caramel-600 uppercase tracking-[0.18em]">{t.checkoutTitle}</p>
               <h2 className="font-serif text-[26px] font-bold text-cocoa-900 leading-tight">{t.cartTitle}</h2>
             </div>
 
@@ -769,7 +792,7 @@ export default function OlajaApp() {
                 <div className="w-20 h-20 rounded-full bg-caramel-400/10 flex items-center justify-center mx-auto mb-4">
                   <ShoppingBag className="w-9 h-9 text-caramel-500" />
                 </div>
-                <h3 className="font-serif text-xl font-bold text-cocoa-900 mb-2">Savatcha bo'sh</h3>
+                <h3 className="font-serif text-xl font-bold text-cocoa-900 mb-2">{t.emptyCartTitle}</h3>
                 <p className="text-sm text-cocoa-700/65 mb-5 leading-relaxed">{t.cartEmpty}</p>
                 <button
                   onClick={() => setTab("menu")}
@@ -816,7 +839,7 @@ export default function OlajaApp() {
                 {/* Checkout Form */}
                 <form onSubmit={handlePlaceOrder} className="bg-white rounded-[28px] p-5 border border-cream-200/80 shadow-soft space-y-4">
                   <div>
-                    <p className="text-[11px] font-semibold text-caramel-600 uppercase tracking-[0.18em]">Yetkazib berish</p>
+                    <p className="text-[11px] font-semibold text-caramel-600 uppercase tracking-[0.18em]">{t.checkoutEyebrow}</p>
                     <h3 className="font-serif text-xl font-bold text-cocoa-900">{t.checkoutTitle}</h3>
                   </div>
 
@@ -826,7 +849,7 @@ export default function OlajaApp() {
                       <input
                         type="text"
                         required
-                        placeholder="Ismingizni kiriting"
+                        placeholder={t.namePlaceholder}
                         value={customerName}
                         onChange={(e) => setCustomerName(e.target.value)}
                         className="w-full px-4 py-3.5 rounded-2xl border border-cream-200 bg-cream-50/50 text-[14px] text-cocoa-900 placeholder:text-cocoa-700/35"
@@ -837,9 +860,13 @@ export default function OlajaApp() {
                       <input
                         type="tel"
                         required
-                        placeholder="+998 90 123 45 67"
+                        inputMode="tel"
+                        autoComplete="tel"
+                        pattern="[0-9+()\-\s]{9,20}"
+                        maxLength={20}
+                        placeholder={t.phonePlaceholder}
                         value={phone}
-                        onChange={(e) => setPhone(e.target.value)}
+                        onChange={(e) => setPhone(e.target.value.replace(/[^0-9+()\-\s]/g, ""))}
                         className="w-full px-4 py-3.5 rounded-2xl border border-cream-200 bg-cream-50/50 text-[14px] text-cocoa-900 placeholder:text-cocoa-700/35"
                       />
                     </label>
@@ -848,7 +875,7 @@ export default function OlajaApp() {
                       <input
                         type="text"
                         required
-                        placeholder="Tuman, ko'cha, uy raqami"
+                        placeholder={t.addressPlaceholder}
                         value={address}
                         onChange={(e) => setAddress(e.target.value)}
                         className="w-full px-4 py-3.5 rounded-2xl border border-cream-200 bg-cream-50/50 text-[14px] text-cocoa-900 placeholder:text-cocoa-700/35"
@@ -858,7 +885,7 @@ export default function OlajaApp() {
                       <span className="text-[12px] font-semibold text-cocoa-800 mb-1.5 flex items-center gap-1.5"><MessageCircle className="w-3.5 h-3.5 text-caramel-500" />{t.yourComment}</span>
                       <textarea
                         rows={2}
-                        placeholder="Masalan: ustiga yozuv, yetkazish vaqti..."
+                        placeholder={t.commentPlaceholder}
                         value={comment}
                         onChange={(e) => setComment(e.target.value)}
                         className="w-full px-4 py-3 rounded-2xl border border-cream-200 bg-cream-50/50 text-[14px] text-cocoa-900 placeholder:text-cocoa-700/35 resize-none"
@@ -929,7 +956,7 @@ export default function OlajaApp() {
                             {copiedCard ? <><Check className="w-3.5 h-3.5" />{t.copied}</> : <><Copy className="w-3.5 h-3.5" />{t.copyCard}</>}
                           </button>
                         </div>
-                        <p className="text-[10px] text-cocoa-700/55">To'lovdan so'ng buyurtma tasdiqlanadi.</p>
+                        <p className="text-[10px] text-cocoa-700/55">{t.paymentNote}</p>
                       </div>
                     )}
                   </div>
@@ -942,7 +969,7 @@ export default function OlajaApp() {
 
                   <div className="pt-3 border-t border-dashed border-cream-300 space-y-2">
                     <div className="flex items-center justify-between text-[13px] text-cocoa-700/70">
-                      <span>Mahsulotlar ({cartCount} ta)</span>
+                      <span>{t.itemsSummary.replace('{count}', String(cartCount))}</span>
                       <span>{formatPrice(cartTotal)} {t.currency}</span>
                     </div>
                     <div className="flex items-center justify-between">
@@ -961,7 +988,7 @@ export default function OlajaApp() {
                     {submittingOrder ? <Loader2 className="w-5 h-5 animate-spin" /> : <CheckCircle2 className="w-5 h-5" />}
                     {submittingOrder ? t.placingOrder : t.placeOrder}
                   </button>
-                  <p className="text-[10px] text-center text-cocoa-700/45">Buyurtma berganingizdan so'ng operator siz bilan bog'lanadi</p>
+                  <p className="text-[10px] text-center text-cocoa-700/45">{t.orderFootnote}</p>
                 </form>
               </>
             )}
@@ -971,7 +998,7 @@ export default function OlajaApp() {
         {tab === "orders" && (
           <div className="space-y-4 animate-fade-in">
             <div>
-              <p className="text-[11px] font-semibold text-caramel-600 uppercase tracking-[0.18em]">Buyurtmalar tarixi</p>
+              <p className="text-[11px] font-semibold text-caramel-600 uppercase tracking-[0.18em]">{t.ordersEyebrow}</p>
               <h2 className="font-serif text-[26px] font-bold text-cocoa-900 leading-tight">{t.ordersTitle}</h2>
             </div>
             {orders.length === 0 ? (
@@ -979,7 +1006,7 @@ export default function OlajaApp() {
                 <div className="w-20 h-20 rounded-full bg-caramel-400/10 flex items-center justify-center mx-auto mb-4">
                   <ClipboardList className="w-9 h-9 text-caramel-500" />
                 </div>
-                <h3 className="font-serif text-xl font-bold text-cocoa-900 mb-2">Buyurtmalar yo'q</h3>
+                <h3 className="font-serif text-xl font-bold text-cocoa-900 mb-2">{t.noOrdersTitle}</h3>
                 <p className="text-sm text-cocoa-700/65 leading-relaxed">{t.ordersEmpty}</p>
               </div>
             ) : (
@@ -1093,19 +1120,19 @@ export default function OlajaApp() {
                 </h3>
               </div>
               <p className="text-[14px] text-cocoa-700/75 leading-relaxed">
-                {getProductDesc(selectedProduct) || "Mazali, yangi va sifatli mahsulotlardan tayyorlangan."}
+                {getProductDesc(selectedProduct) || t.productFallbackDesc}
               </p>
 
               <div className="flex items-center gap-4 py-3 border-y border-cream-200">
                 <div className="flex-1">
-                  <p className="text-[11px] text-cocoa-700/55 font-medium mb-0.5">Narxi</p>
+                  <p className="text-[11px] text-cocoa-700/55 font-medium mb-0.5">{t.priceLabel}</p>
                   <div className="text-[24px] font-extrabold text-cocoa-900 font-serif leading-none">
                     {formatPrice(selectedProduct.price)} <span className="text-[13px] font-sans font-semibold text-cocoa-700/55">{t.currency}</span>
                   </div>
                 </div>
                 <div className="w-px h-10 bg-cream-200" />
                 <div className="flex-1">
-                  <p className="text-[11px] text-cocoa-700/55 font-medium mb-0.5">Og'irligi</p>
+                  <p className="text-[11px] text-cocoa-700/55 font-medium mb-0.5">{t.weightLabel}</p>
                   <p className="text-[16px] font-bold text-cocoa-900">{selectedProduct.weight}</p>
                 </div>
               </div>
@@ -1134,19 +1161,25 @@ export default function OlajaApp() {
         </div>
       )}
 
-      {/* Floating cart bar (when items in cart and not on cart tab) */}
-      {cartCount > 0 && tab !== "cart" && tab !== "admin" && !showWelcome && (
-        <div className="fixed bottom-[84px] left-0 right-0 z-40 px-4 max-w-md mx-auto pointer-events-none">
-          <button
-            onClick={() => setTab("cart")}
-            className="pointer-events-auto w-full bg-cocoa-900 text-cream-50 rounded-2xl px-4 py-3.5 shadow-glow flex items-center justify-between gap-3 animate-fade-up active:scale-[0.99] transition-transform"
-          >
-            <span className="flex items-center gap-2">
-              <span className="w-7 h-7 rounded-lg bg-white/15 flex items-center justify-center text-[12px] font-extrabold">{cartCount}</span>
-              <span className="text-[13px] font-semibold">Savatchani ko'rish</span>
-            </span>
-            <span className="text-[14px] font-extrabold">{formatPrice(cartTotal)} {t.currency}</span>
-          </button>
+      {/* Toast (5s) */}
+      {toast && !showWelcome && (
+        <div className="fixed bottom-[88px] left-0 right-0 z-50 px-4 max-w-md mx-auto pointer-events-none">
+          <div className="pointer-events-auto bg-cocoa-900/95 text-cream-50 rounded-2xl px-4 py-3 shadow-glow flex items-center justify-between gap-3 animate-fade-up backdrop-blur-sm">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="w-7 h-7 rounded-lg bg-white/15 flex items-center justify-center flex-shrink-0">
+                <Check className="w-4 h-4" />
+              </span>
+              <span className="text-[13px] font-semibold truncate">{toast.message}</span>
+            </div>
+            {toast.actionLabel && toast.onAction && (
+              <button
+                onClick={toast.onAction}
+                className="text-[12px] font-extrabold text-caramel-300 whitespace-nowrap px-2 py-1 rounded-lg hover:bg-white/10"
+              >
+                {toast.actionLabel}
+              </button>
+            )}
+          </div>
         </div>
       )}
 
