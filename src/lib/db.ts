@@ -166,6 +166,15 @@ async function initSchema() {
       value TEXT NOT NULL
     );
 
+    CREATE TABLE IF NOT EXISTS bot_users (
+      telegram_user_id BIGINT PRIMARY KEY,
+      first_name TEXT DEFAULT '',
+      username TEXT DEFAULT '',
+      lang TEXT DEFAULT '',
+      created_at TIMESTAMPTZ DEFAULT NOW(),
+      updated_at TIMESTAMPTZ DEFAULT NOW()
+    );
+
     CREATE INDEX IF NOT EXISTS idx_orders_status_created ON orders(status, created_at DESC);
     CREATE INDEX IF NOT EXISTS idx_orders_user_created ON orders(telegram_user_id, created_at DESC);
     CREATE INDEX IF NOT EXISTS idx_order_items_order ON order_items(order_id);

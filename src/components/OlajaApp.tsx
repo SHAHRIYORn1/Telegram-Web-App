@@ -43,6 +43,7 @@ declare global {
             last_name?: string;
             username?: string;
           };
+          start_param?: string;
         };
         ready: () => void;
         expand: () => void;
@@ -146,6 +147,10 @@ export default function OlajaApp() {
           [tgUser.first_name, tgUser.last_name].filter(Boolean).join(" ")
         );
       }
+      // Language chosen in bot is passed via WebApp start_param (e.g. ?startapp=lang_ru)
+      const startParam = String(tg.initDataUnsafe?.start_param || "");
+      const m = startParam.match(/lang_(uz_cyrl|uz|ru)/);
+      if (m && !savedLang) setLang(m[1] as Lang);
     }
   }, []);
 
