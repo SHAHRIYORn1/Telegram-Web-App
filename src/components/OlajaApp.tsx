@@ -691,30 +691,28 @@ export default function OlajaApp() {
                             {getProductName(p)}
                           </h3>
                         </div>
-                        <div className="mt-2">
-                          <div className="flex items-end justify-between gap-2 min-w-0">
-                            <div className="min-w-0">
-                              <p className="text-[15px] font-extrabold text-cocoa-900 leading-none truncate">
-                                {formatPrice(p.price)}
-                              </p>
-                              <p className="text-[10px] text-cocoa-700/55 font-medium mt-0.5">{t.currency}</p>
-                            </div>
+                        <div className="mt-auto pt-2 flex flex-col items-center min-w-0">
+                          <div className="flex items-baseline justify-center gap-1.5 min-w-0">
+                            <span className="text-[17px] font-extrabold text-cocoa-900 leading-none tracking-tight truncate">
+                              {formatPrice(p.price)}
+                            </span>
+                            <span className="text-[10px] font-semibold text-caramel-600 flex-shrink-0">{t.currency}</span>
                           </div>
                           {qty === 0 ? (
                             <button
                               onClick={() => addToCart(p)}
-                              className="mt-2 w-full min-w-0 px-2 py-2.5 rounded-xl bg-cocoa-900 text-cream-50 text-[11px] font-bold leading-tight text-center overflow-hidden whitespace-nowrap text-ellipsis shadow-md shadow-cocoa-900/15 active:scale-[0.98] transition-transform"
+                              className="mt-2 w-full max-w-[190px] mx-auto px-2 py-2.5 rounded-full bg-gradient-to-r from-cocoa-900 to-berry-600 text-cream-50 text-[11px] font-bold leading-tight text-center overflow-hidden whitespace-nowrap text-ellipsis shadow-md shadow-cocoa-900/15 active:scale-[0.98] transition-transform"
                               aria-label={t.orderCake}
                             >
                               {t.orderCake}
                             </button>
                           ) : (
-                            <div className="mt-2 w-full min-w-0 flex items-center justify-between gap-1 bg-cocoa-900 text-cream-50 rounded-xl px-1.5 py-1.5 shadow-md shadow-cocoa-900/15">
-                              <button onClick={() => updateQty(p.id, -1)} className="w-9 h-8 flex items-center justify-center rounded-lg hover:bg-white/10 active:scale-90 transition flex-shrink-0" aria-label="−">
+                            <div className="mt-2 w-full max-w-[190px] mx-auto flex items-center justify-center gap-3 bg-cocoa-900 text-cream-50 rounded-full px-2 py-1.5 shadow-md shadow-cocoa-900/15">
+                              <button onClick={() => updateQty(p.id, -1)} className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-white/10 active:scale-90 transition flex-shrink-0" aria-label="−">
                                 <Minus className="w-3.5 h-3.5" />
                               </button>
-                              <span className="text-[11px] font-bold text-center truncate">{t.inCart} ({qty})</span>
-                              <button onClick={() => updateQty(p.id, 1)} className="w-9 h-8 flex items-center justify-center rounded-lg hover:bg-white/10 active:scale-90 transition flex-shrink-0" aria-label="+">
+                              <span className="text-[13px] font-extrabold tabular-nums min-w-[18px] text-center">{qty}</span>
+                              <button onClick={() => updateQty(p.id, 1)} className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-white/10 active:scale-90 transition flex-shrink-0" aria-label="+">
                                 <Plus className="w-3.5 h-3.5" />
                               </button>
                             </div>
