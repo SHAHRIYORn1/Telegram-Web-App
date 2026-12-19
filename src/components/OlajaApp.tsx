@@ -150,7 +150,8 @@ export default function OlajaApp() {
       // Language chosen in bot is passed via WebApp start_param (e.g. ?startapp=lang_ru)
       const startParam = String(tg.initDataUnsafe?.start_param || "");
       const m = startParam.match(/lang_(uz_cyrl|uz|ru)/);
-      if (m && !savedLang) setLang(m[1] as Lang);
+      // Bot language wins over previously saved preference
+      if (m) setLang(m[1] as Lang);
     }
   }, []);
 
