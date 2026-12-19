@@ -1,0 +1,1190 @@
+"use client";
+
+import React, { useEffect, useState, useMemo, useCallback } from "react";
+import Image from "next/image";
+import {
+  Heart,
+  ShoppingBag,
+  Search,
+  Plus,
+  Minus,
+  ClipboardList,
+  ShieldCheck,
+  CakeSlice,
+  Check,
+  Copy,
+  X,
+  Sparkles,
+  Loader2,
+  CheckCircle2,
+  CreditCard,
+  Banknote,
+  MapPin,
+  Phone,
+  User,
+  MessageCircle,
+  ChevronRight,
+  Clock,
+  Truck,
+} from "lucide-react";
+import { AppSettings, Order, Product } from "@/types";
+import { CATEGORIES, LANG_LABELS, Lang, TRANSLATIONS } from "@/lib/i18n";
+import AdminPanel from "./AdminPanel";
+
+declare global {
+  interface Window {
+    Telegram?: {
+      WebApp?: {
+        initData?: string;
+        initDataUnsafe?: {
+          user?: {
+            id: number;
+            first_name?: string;
+            last_name?: string;
+            username?: string;
+          };
+        };
+        ready: () => void;
+        expand: () => void;
+        HapticFeedback?: {
+          impactOccurred: (style: "light" | "medium" | "heavy") => void;
+          notificationOccurred: (type: "error" | "success" | "warning") => void;
+        };
+      };
+    };
+  }
+}
+
+type MainTab = "menu" | "favorites" | "cart" | "orders" | "admin";
+
+interface CartItem {
+  product: Product;
+  quantity: number;
+}
+
+export default function OlajaApp() {
+  const [lang, setLang] = useState<Lang>("uz");
+  const t = TRANSLATIONS[lang];
+
+  const [tab, setTab] = useState<MainTab>("menu");
+  const [initData, setInitData] = useState<string>("");
+  const [guestId, setGuestId] = useState<string>("");
+  const [isAdmin, setIsAdmin] = useState<boolean>(false);
+
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loadingProducts, setLoadingProducts] = useState<boolean>(true);
+  const [favoriteIds, setFavoriteIds] = useState<number[]>([]);
+  const [cart, setCart] = useState<CartItem[]>([]);
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [settings, setSettings] = useState<AppSettings>({
+    prepayment_card: "8600 0000 0000 0000",
+    prepayment_holder: "Olaja To'rt Markazi",
+  });
+
+  // Welcome screen
+  const [showWelcome, setShowWelcome] = useState(true);
+  const [welcomeName, setWelcomeName] = useState<string>("");
+
+  // Catalog filters & modal
+  const [search, setSearch] = useState("");
+  const [category, setCategory] = useState("all");
+  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+
+  // Checkout form
+  const [customerName, setCustomerName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [address, setAddress] = useState("");
+  const [comment, setComment] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState<
+    "cash_on_delivery" | "prepayment"
+  >("cash_on_delivery");
+  const [submittingOrder, setSubmittingOrder] = useState(false);
+  const [orderSuccess, setOrderSuccess] = useState(false);
+  const [checkoutError, setCheckoutError] = useState("");
+  const [copiedCard, setCopiedCard] = useState(false);
+
+  // Initialize Telegram WebApp & persisted local preferences
+  useEffect(() => {
+    const savedLang = localStorage.getItem("olaja_lang") as Lang | null;
+    if (savedLang && ["uz", "uz_cyrl", "ru"].includes(savedLang)) {
+      setLang(savedLang);
+    }
+
+    const seenWelcome = sessionStorage.getItem("olaja_welcome_seen");
+    if (seenWelcome) setShowWelcome(false);
+
+    let gId = localStorage.getItem("olaja_guest_id");
+    if (!gId) {
+      gId = String(Math.floor(100000000 + Math.random() * 899999999));
+      localStorage.setItem("olaja_guest_id", gId);
+    }
+    setGuestId(gId);
+
+    const savedCart = localStorage.getItem("olaja_cart");
+    if (savedCart) {
+      try {
+        setCart(JSON.parse(savedCart));
+      } catch {
+        // ignore
+      }
+    }
+
+    const tg = window.Telegram?.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      if (tg.initData) {
+        setInitData(tg.initData);
+      }
+      const tgUser = tg.initDataUnsafe?.user;
+      if (tgUser?.first_name) {
+        setWelcomeName(tgUser.first_name);
+        setCustomerName(
+          [tgUser.first_name, tgUser.last_name].filter(Boolean).join(" ")
+        );
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    localStorage.setItem("olaja_lang", lang);
+  }, [lang]);
+
+  useEffect(() => {
+    localStorage.setItem("olaja_cart", JSON.stringify(cart));
+  }, [cart]);
+
+  const authHeaders = useMemo(() => {
+    const h: Record<string, string> = {};
+    if (initData) h["x-telegram-init-data"] = initData;
+    if (guestId) h["x-guest-id"] = guestId;
+    return h;
+  }, [initData, guestId]);
+
+  const loadProducts = useCallback(async () => {
+    setLoadingProducts(true);
+    try {
+      const res = await fetch("/api/products", { headers: authHeaders });
+      if (res.ok) {
+        const data = await res.json();
+        setProducts(data.products || []);
+      }
+    } finally {
+      setLoadingProducts(false);
+    }
+  }, [authHeaders]);
+
+  const loadUserAndData = useCallback(async () => {
+    if (!guestId && !initData) return;
+    try {
+      const [meRes, favRes, setRes] = await Promise.all([
+        fetch("/api/me", { headers: authHeaders }),
+        fetch("/api/favorites", { headers: authHeaders }),
+        fetch("/api/settings"),
+      ]);
+      if (meRes.ok) {
+        const me = await meRes.json();
+        setIsAdmin(Boolean(me.isAdmin));
+      }
+      if (favRes.ok) {
+        const fav = await favRes.json();
+        setFavoriteIds(fav.favoriteIds || []);
+      }
+      if (setRes.ok) {
+        const s = await setRes.json();
+        setSettings(s);
+      }
+    } catch {
+      // ignore
+    }
+  }, [authHeaders, guestId, initData]);
+
+  const loadOrders = useCallback(async () => {
+    try {
+      const res = await fetch("/api/orders", { headers: authHeaders });
+      if (res.ok) {
+        const data = await res.json();
+        setOrders(data.orders || []);
+      }
+    } catch {
+      // ignore
+    }
+  }, [authHeaders]);
+
+  useEffect(() => {
+    loadProducts();
+  }, [loadProducts]);
+
+  useEffect(() => {
+    loadUserAndData();
+  }, [loadUserAndData]);
+
+  useEffect(() => {
+    if (tab === "orders") {
+      loadOrders();
+    }
+  }, [tab, loadOrders]);
+
+  const getProductName = (p: Product) => {
+    if (lang === "ru") return p.name_ru || p.name_uz;
+    if (lang === "uz_cyrl") return p.name_uz_cyrl || p.name_uz;
+    return p.name_uz;
+  };
+
+  const getProductDesc = (p: Product) => {
+    if (lang === "ru") return p.desc_ru || p.desc_uz;
+    if (lang === "uz_cyrl") return p.desc_uz_cyrl || p.desc_uz;
+    return p.desc_uz;
+  };
+
+  const haptic = (style: "light" | "medium" = "light") => {
+    window.Telegram?.WebApp?.HapticFeedback?.impactOccurred?.(style);
+  };
+
+  const toggleFavorite = async (productId: number) => {
+    haptic("light");
+    const wasFav = favoriteIds.includes(productId);
+    setFavoriteIds((prev) =>
+      wasFav ? prev.filter((id) => id !== productId) : [...prev, productId]
+    );
+    await fetch("/api/favorites", {
+      method: "POST",
+      headers: { ...authHeaders, "Content-Type": "application/json" },
+      body: JSON.stringify({ productId }),
+    });
+  };
+
+  const addToCart = (product: Product) => {
+    haptic("light");
+    setCart((prev) => {
+      const existing = prev.find((i) => i.product.id === product.id);
+      if (existing) {
+        return prev.map((i) =>
+          i.product.id === product.id
+            ? { ...i, quantity: i.quantity + 1 }
+            : i
+        );
+      }
+      return [...prev, { product, quantity: 1 }];
+    });
+  };
+
+  const updateQty = (productId: number, delta: number) => {
+    haptic("light");
+    setCart((prev) =>
+      prev
+        .map((i) =>
+          i.product.id === productId
+            ? { ...i, quantity: i.quantity + delta }
+            : i
+        )
+        .filter((i) => i.quantity > 0)
+    );
+  };
+
+  const getCartQty = (productId: number) =>
+    cart.find((i) => i.product.id === productId)?.quantity || 0;
+
+  const cartCount = cart.reduce((sum, i) => sum + i.quantity, 0);
+  const cartTotal = cart.reduce(
+    (sum, i) => sum + i.product.price * i.quantity,
+    0
+  );
+
+  const filteredProducts = useMemo(() => {
+    return products.filter((p) => {
+      const matchCat = category === "all" || p.category === category;
+      const q = search.trim().toLowerCase();
+      const matchSearch =
+        !q ||
+        p.name_uz.toLowerCase().includes(q) ||
+        (p.name_uz_cyrl || "").toLowerCase().includes(q) ||
+        (p.name_ru || "").toLowerCase().includes(q);
+      return matchCat && matchSearch;
+    });
+  }, [products, category, search]);
+
+  const favoriteProducts = useMemo(
+    () => products.filter((p) => favoriteIds.includes(p.id)),
+    [products, favoriteIds]
+  );
+
+  const handlePlaceOrder = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setCheckoutError("");
+
+    if (!customerName.trim() || !phone.trim() || !address.trim()) {
+      setCheckoutError(t.fillRequired);
+      return;
+    }
+
+    setSubmittingOrder(true);
+    try {
+      const res = await fetch("/api/orders", {
+        method: "POST",
+        headers: { ...authHeaders, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          customer_name: customerName.trim(),
+          phone: phone.trim(),
+          address: address.trim(),
+          comment: comment.trim(),
+          payment_method: paymentMethod,
+          items: cart.map((i) => ({
+            productId: i.product.id,
+            quantity: i.quantity,
+          })),
+        }),
+      });
+
+      if (res.ok) {
+        window.Telegram?.WebApp?.HapticFeedback?.notificationOccurred?.("success");
+        setCart([]);
+        setComment("");
+        setOrderSuccess(true);
+        await loadOrders();
+      } else {
+        setCheckoutError("Xatolik yuz berdi. Qayta urinib ko'ring.");
+      }
+    } finally {
+      setSubmittingOrder(false);
+    }
+  };
+
+  const copyCardNumber = () => {
+    navigator.clipboard?.writeText(settings.prepayment_card);
+    setCopiedCard(true);
+    setTimeout(() => setCopiedCard(false), 2000);
+  };
+
+  const dismissWelcome = () => {
+    sessionStorage.setItem("olaja_welcome_seen", "1");
+    setShowWelcome(false);
+    haptic("light");
+  };
+
+  const formatPrice = (n: number) => n.toLocaleString("ru-RU");
+
+  const statusMeta = (status: string) => {
+    const map: Record<
+      string,
+      { label: string; bg: string; text: string; dot: string; icon: React.ReactNode }
+    > = {
+      new: { label: t.status_new, bg: "bg-amber-50", text: "text-amber-700", dot: "bg-amber-400", icon: <Clock className="w-3.5 h-3.5" /> },
+      preparing: { label: t.status_preparing, bg: "bg-blue-50", text: "text-blue-700", dot: "bg-blue-400", icon: <CakeSlice className="w-3.5 h-3.5" /> },
+      delivering: { label: t.status_delivering, bg: "bg-purple-50", text: "text-purple-700", dot: "bg-purple-400", icon: <Truck className="w-3.5 h-3.5" /> },
+      delivered: { label: t.status_delivered, bg: "bg-emerald-50", text: "text-emerald-700", dot: "bg-emerald-400", icon: <CheckCircle2 className="w-3.5 h-3.5" /> },
+      cancelled: { label: t.status_cancelled, bg: "bg-rose-50", text: "text-rose-700", dot: "bg-rose-400", icon: <X className="w-3.5 h-3.5" /> },
+    };
+    return map[status] || map.new;
+  };
+
+  return (
+    <div className="max-w-md mx-auto min-h-screen flex flex-col relative">
+      {/* WELCOME / START OVERLAY */}
+      {showWelcome && (
+        <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center">
+          <div className="absolute inset-0 bg-[#2a1614]/55 backdrop-blur-[6px]" onClick={dismissWelcome} />
+          <div className="relative w-full max-w-md mx-auto bg-[#FFF9F4] rounded-t-[2rem] sm:rounded-[2rem] px-6 pt-6 pb-8 shadow-2xl animate-fade-up">
+            <div className="w-12 h-1.5 bg-cream-300 rounded-full mx-auto mb-5 sm:hidden" />
+            <div className="flex flex-col items-center text-center">
+              <div className="relative mb-4">
+                <div className="absolute inset-0 bg-caramel-400/30 blur-2xl rounded-full scale-150" />
+                <div className="relative w-28 h-28 rounded-full p-1 bg-gradient-to-br from-caramel-300 via-cream-100 to-berry-400 shadow-glow">
+                  <div className="w-full h-full rounded-full overflow-hidden bg-cream-100 ring-4 ring-white">
+                    <Image
+                      src="/logo.jpg"
+                      alt="Olaja To'rt Markazi"
+                      width={112}
+                      height={112}
+                      className="w-full h-full object-cover"
+                      priority
+                    />
+                  </div>
+                </div>
+                <div className="absolute -bottom-1 -right-1 w-9 h-9 bg-white rounded-full shadow-card flex items-center justify-center">
+                  <Sparkles className="w-4 h-4 text-caramel-500" />
+                </div>
+              </div>
+
+              <p className="text-[11px] font-semibold tracking-[0.25em] text-caramel-600 uppercase mb-2">
+                Olaja To'rt Markazi
+              </p>
+              <h2 className="font-serif text-[28px] leading-tight font-bold text-cocoa-900 mb-2">
+                {welcomeName ? `Xush kelibsiz, ${welcomeName}!` : "Xush kelibsiz!"}
+              </h2>
+              <p className="text-sm text-cocoa-700/75 leading-relaxed max-w-[280px] mb-6">
+                Sizni ko'rganimizdan xursandmiz. Marhamat, o'zingizga yoqqan tortni tanlang — biz mehr bilan tayyorlab beramiz.
+              </p>
+
+              <div className="grid grid-cols-3 gap-3 w-full mb-6">
+                <div className="bg-white rounded-2xl p-3 border border-cream-200/80 shadow-sm">
+                  <div className="w-8 h-8 rounded-xl bg-berry-50 text-berry-500 flex items-center justify-center mx-auto mb-1.5">
+                    <CakeSlice className="w-4 h-4" />
+                  </div>
+                  <p className="text-[10px] font-semibold text-cocoa-800 leading-tight">Har kuni yangi</p>
+                </div>
+                <div className="bg-white rounded-2xl p-3 border border-cream-200/80 shadow-sm">
+                  <div className="w-8 h-8 rounded-xl bg-caramel-400/15 text-caramel-600 flex items-center justify-center mx-auto mb-1.5">
+                    <Heart className="w-4 h-4" />
+                  </div>
+                  <p className="text-[10px] font-semibold text-cocoa-800 leading-tight">Mehr bilan</p>
+                </div>
+                <div className="bg-white rounded-2xl p-3 border border-cream-200/80 shadow-sm">
+                  <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto mb-1.5">
+                    <Truck className="w-4 h-4" />
+                  </div>
+                  <p className="text-[10px] font-semibold text-cocoa-800 leading-tight">Tez yetkazish</p>
+                </div>
+              </div>
+
+              <button
+                onClick={dismissWelcome}
+                className="w-full py-4 rounded-2xl bg-gradient-to-r from-cocoa-900 via-cocoa-800 to-berry-600 text-cream-50 font-bold text-[15px] shadow-glow flex items-center justify-center gap-2 active:scale-[0.98] transition-transform"
+              >
+                Menyuni ko'rish
+                <ChevronRight className="w-4 h-4" />
+              </button>
+              <p className="mt-3 text-[11px] text-cocoa-700/50">Buyurtma berish uchun qulay va tez</p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Sticky Header */}
+      <header className="sticky top-0 z-30 glass border-b border-cream-200/70 px-4 pt-3 pb-3">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="relative w-11 h-11 rounded-2xl overflow-hidden shadow-card ring-2 ring-white flex-shrink-0">
+              <Image src="/logo.jpg" alt="Olaja" width={44} height={44} className="w-full h-full object-cover" priority />
+            </div>
+            <div className="min-w-0">
+              <h1 className="font-serif font-bold text-[17px] leading-tight text-cocoa-900 truncate">
+                {t.brandName}
+              </h1>
+              <p className="text-[11px] text-caramel-600 font-semibold tracking-wide leading-tight">
+                {t.brandSub}
+              </p>
+            </div>
+          </div>
+
+          {/* 3-Language Switcher */}
+          <div className="flex bg-white/80 p-1 rounded-2xl border border-cream-200 shadow-sm flex-shrink-0">
+            {(["uz", "uz_cyrl", "ru"] as Lang[]).map((l) => (
+              <button
+                key={l}
+                onClick={() => setLang(l)}
+                className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition-all ${
+                  lang === l
+                    ? "bg-cocoa-900 text-cream-50 shadow-sm"
+                    : "text-cocoa-700/70 hover:text-cocoa-900"
+                }`}
+              >
+                {LANG_LABELS[l]}
+              </button>
+            ))}
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="flex-1 px-4 pt-4 pb-28">
+        {/* MENU TAB */}
+        {tab === "menu" && (
+          <div className="space-y-5">
+            {/* Hero Banner */}
+            <div className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-[#3A1F1C] via-[#5a2f2b] to-[#A33852] text-cream-50 p-5 shadow-soft min-h-[170px] flex items-end">
+              <div className="absolute inset-0 opacity-30" style={{backgroundImage: "radial-gradient(circle at 20% 20%, #f2d3a7 0, transparent 35%), radial-gradient(circle at 80% 30%, #f7b7c5 0, transparent 30%)"}} />
+              <div className="absolute -right-4 -top-4 w-28 h-28 rounded-full border border-white/10" />
+              <div className="absolute -right-8 -top-8 w-40 h-40 rounded-full border border-white/10" />
+              <div className="relative z-10 max-w-[78%]">
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/12 border border-white/10 text-[11px] font-semibold mb-3 backdrop-blur-sm">
+                  <span className="w-1.5 h-1.5 rounded-full bg-caramel-300 animate-pulse" />
+                  Yangi pishirilgan tortlar
+                </div>
+                <h2 className="font-serif text-[26px] font-bold leading-[1.15] mb-2">
+                  {t.heroTitle}
+                </h2>
+                <p className="text-[13px] text-cream-100/85 leading-relaxed max-w-[240px]">
+                  {t.heroSubtitle}
+                </p>
+              </div>
+              <div className="absolute right-3 bottom-3 w-24 h-24 rounded-3xl overflow-hidden rotate-6 shadow-2xl ring-4 ring-white/10">
+                <Image src="/logo.jpg" alt="Olaja" width={96} height={96} className="w-full h-full object-cover" />
+              </div>
+            </div>
+
+            {/* Search */}
+            <div className="relative">
+              <Search className="w-[18px] h-[18px] text-cocoa-700/40 absolute left-4 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder={t.searchPlaceholder}
+                className="w-full pl-11 pr-10 py-3.5 rounded-2xl bg-white border border-cream-200 text-[14px] text-cocoa-900 placeholder:text-cocoa-700/35 shadow-sm"
+              />
+              {search && (
+                <button onClick={() => setSearch("")} className="absolute right-3 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-cream-100 flex items-center justify-center text-cocoa-700/60">
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+
+            {/* Categories */}
+            <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 pb-1">
+              {CATEGORIES.map((c) => {
+                const active = category === c.id;
+                return (
+                  <button
+                    key={c.id}
+                    onClick={() => { setCategory(c.id); haptic(); }}
+                    className={`px-4 py-2.5 rounded-full text-[12px] font-bold whitespace-nowrap transition-all border ${
+                      active
+                        ? "bg-cocoa-900 text-cream-50 border-cocoa-900 shadow-md shadow-cocoa-900/10"
+                        : "bg-white text-cocoa-700/80 border-cream-200 hover:border-caramel-300"
+                    }`}
+                  >
+                    {c[lang]}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Section title */}
+            <div className="flex items-end justify-between">
+              <div>
+                <p className="text-[11px] font-semibold text-caramel-600 uppercase tracking-[0.18em]">Menyumuz</p>
+                <h3 className="font-serif text-[22px] font-bold text-cocoa-900 leading-tight">Tanlovingizni qiling</h3>
+              </div>
+              <span className="text-[11px] font-semibold text-cocoa-700/50 bg-white px-2.5 py-1 rounded-full border border-cream-200">
+                {filteredProducts.length} ta
+              </span>
+            </div>
+
+            {/* Product Grid */}
+            {loadingProducts ? (
+              <div className="grid grid-cols-2 gap-3">
+                {[1,2,3,4].map((i) => (
+                  <div key={i} className="bg-white rounded-[22px] border border-cream-200 overflow-hidden">
+                    <div className="aspect-[4/4.5] skeleton" />
+                    <div className="p-3 space-y-2">
+                      <div className="h-3 skeleton rounded-full w-4/5" />
+                      <div className="h-3 skeleton rounded-full w-2/5" />
+                      <div className="h-9 skeleton rounded-xl mt-2" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : filteredProducts.length === 0 ? (
+              <div className="bg-white rounded-3xl p-10 text-center border border-cream-200 shadow-sm">
+                <div className="w-16 h-16 rounded-full bg-cream-100 flex items-center justify-center mx-auto mb-3">
+                  <Search className="w-7 h-7 text-caramel-500" />
+                </div>
+                <p className="font-serif text-lg font-bold text-cocoa-900 mb-1">Hech narsa topilmadi</p>
+                <p className="text-sm text-cocoa-700/60">Boshqa nom yoki kategoriya bilan qidiring</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-3">
+                {filteredProducts.map((p, idx) => {
+                  const qty = getCartQty(p.id);
+                  const isFav = favoriteIds.includes(p.id);
+                  return (
+                    <div
+                      key={p.id}
+                      className="bg-white rounded-[22px] border border-cream-200/80 overflow-hidden shadow-card flex flex-col animate-fade-up"
+                      style={{ animationDelay: `${Math.min(idx * 40, 320)}ms` }}
+                    >
+                      <div
+                        className="relative aspect-[4/4.5] bg-cream-100 cursor-pointer overflow-hidden"
+                        onClick={() => setSelectedProduct(p)}
+                      >
+                        <img
+                          src={p.image_url}
+                          alt={getProductName(p)}
+                          className="w-full h-full object-cover transition-transform duration-500 hover:scale-105"
+                          loading="lazy"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-transparent pointer-events-none" />
+                        {p.is_featured && (
+                          <span className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full bg-white/95 text-berry-600 text-[10px] font-extrabold shadow-sm flex items-center gap-1">
+                            <span className="w-1.5 h-1.5 rounded-full bg-berry-500" />
+                            {t.bestseller}
+                          </span>
+                        )}
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleFavorite(p.id);
+                          }}
+                          className="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-white/95 backdrop-blur flex items-center justify-center shadow-sm active:scale-90 transition-transform"
+                        >
+                          <Heart
+                            className={`w-4 h-4 transition ${
+                              isFav ? "fill-berry-500 text-berry-500" : "text-cocoa-700/55"
+                            }`}
+                          />
+                        </button>
+                        <span className="absolute bottom-2.5 left-2.5 px-2.5 py-1 rounded-lg bg-black/35 text-white text-[10px] font-semibold backdrop-blur-sm">
+                          {p.weight}
+                        </span>
+                      </div>
+
+                      <div className="p-3 flex-1 flex flex-col">
+                        <div className="flex-1 cursor-pointer" onClick={() => setSelectedProduct(p)}>
+                          <p className="text-[10px] font-semibold text-caramel-600 uppercase tracking-wide mb-0.5">
+                            {CATEGORIES.find((c) => c.id === p.category)?.[lang] || "Tort"}
+                          </p>
+                          <h3 className="font-bold text-[13px] text-cocoa-900 line-clamp-2 leading-snug min-h-[34px]">
+                            {getProductName(p)}
+                          </h3>
+                        </div>
+                        <div className="mt-2 flex items-end justify-between gap-2">
+                          <div>
+                            <p className="text-[15px] font-extrabold text-cocoa-900 leading-none">
+                              {formatPrice(p.price)}
+                            </p>
+                            <p className="text-[10px] text-cocoa-700/55 font-medium mt-0.5">{t.currency}</p>
+                          </div>
+                          {qty === 0 ? (
+                            <button
+                              onClick={() => addToCart(p)}
+                              className="w-9 h-9 rounded-xl bg-cocoa-900 text-cream-50 flex items-center justify-center shadow-md shadow-cocoa-900/15 active:scale-90 transition-transform flex-shrink-0"
+                              aria-label={t.addToCart}
+                            >
+                              <Plus className="w-4 h-4" />
+                            </button>
+                          ) : (
+                            <div className="flex items-center gap-1 bg-cocoa-900 text-cream-50 rounded-xl px-1 py-1 shadow-md shadow-cocoa-900/15">
+                              <button onClick={() => updateQty(p.id, -1)} className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-white/10 active:scale-90 transition">
+                                <Minus className="w-3.5 h-3.5" />
+                              </button>
+                              <span className="text-[12px] font-bold min-w-[14px] text-center">{qty}</span>
+                              <button onClick={() => updateQty(p.id, 1)} className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-white/10 active:scale-90 transition">
+                                <Plus className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+        {/* FAVORITES TAB */}
+        {tab === "favorites" && (
+          <div className="space-y-4 animate-fade-in">
+            <div>
+              <p className="text-[11px] font-semibold text-caramel-600 uppercase tracking-[0.18em]">Sizga yoqqanlar</p>
+              <h2 className="font-serif text-[26px] font-bold text-cocoa-900 leading-tight">{t.favoritesTitle}</h2>
+            </div>
+            {favoriteProducts.length === 0 ? (
+              <div className="bg-white rounded-[28px] p-10 text-center border border-cream-200 shadow-soft">
+                <div className="w-20 h-20 rounded-full bg-berry-50 flex items-center justify-center mx-auto mb-4">
+                  <Heart className="w-9 h-9 text-berry-400" />
+                </div>
+                <h3 className="font-serif text-xl font-bold text-cocoa-900 mb-2">Hali saqlanmagan</h3>
+                <p className="text-sm text-cocoa-700/65 mb-5 leading-relaxed">{t.favoritesEmpty}</p>
+                <button
+                  onClick={() => setTab("menu")}
+                  className="px-6 py-3 rounded-2xl bg-cocoa-900 text-cream-50 text-sm font-bold shadow-md"
+                >
+                  {t.goToMenu}
+                </button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-3">
+                {favoriteProducts.map((p) => {
+                  const qty = getCartQty(p.id);
+                  return (
+                    <div key={p.id} className="bg-white rounded-[22px] border border-cream-200/80 overflow-hidden shadow-card flex flex-col">
+                      <div className="relative aspect-[4/4.5] bg-cream-100 cursor-pointer" onClick={() => setSelectedProduct(p)}>
+                        <img src={p.image_url} alt={getProductName(p)} className="w-full h-full object-cover" />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/20 via-transparent to-transparent" />
+                        <button
+                          onClick={(e) => { e.stopPropagation(); toggleFavorite(p.id); }}
+                          className="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-white/95 flex items-center justify-center shadow-sm"
+                        >
+                          <Heart className="w-4 h-4 fill-berry-500 text-berry-500" />
+                        </button>
+                      </div>
+                      <div className="p-3 flex-1 flex flex-col">
+                        <h3 className="font-bold text-[13px] text-cocoa-900 line-clamp-2 leading-snug min-h-[34px]">
+                          {getProductName(p)}
+                        </h3>
+                        <p className="text-[15px] font-extrabold text-cocoa-900 mt-1">
+                          {formatPrice(p.price)} <span className="text-[10px] font-medium text-cocoa-700/55">{t.currency}</span>
+                        </p>
+                        <button
+                          onClick={() => addToCart(p)}
+                          className="mt-3 w-full py-2.5 rounded-xl bg-cream-100 hover:bg-cocoa-900 hover:text-cream-50 text-cocoa-900 font-bold text-[12px] transition-colors border border-cream-200"
+                        >
+                          {qty > 0 ? `${t.inCart} (${qty})` : t.addToCart}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* CART & CHECKOUT TAB */}
+        {tab === "cart" && (
+          <div className="space-y-4 animate-fade-in">
+            <div>
+              <p className="text-[11px] font-semibold text-caramel-600 uppercase tracking-[0.18em]">Buyurtmangiz</p>
+              <h2 className="font-serif text-[26px] font-bold text-cocoa-900 leading-tight">{t.cartTitle}</h2>
+            </div>
+
+            {orderSuccess ? (
+              <div className="bg-white rounded-[28px] p-8 text-center border border-emerald-100 shadow-soft space-y-4">
+                <div className="w-20 h-20 rounded-full bg-emerald-50 flex items-center justify-center mx-auto">
+                  <CheckCircle2 className="w-10 h-10 text-emerald-500" />
+                </div>
+                <div>
+                  <h3 className="font-serif text-2xl font-bold text-cocoa-900 mb-2">{t.orderSuccessTitle}</h3>
+                  <p className="text-sm text-cocoa-700/70 leading-relaxed">{t.orderSuccessDesc}</p>
+                </div>
+                <div className="flex gap-2 justify-center pt-1">
+                  <button
+                    onClick={() => { setOrderSuccess(false); setTab("orders"); }}
+                    className="px-5 py-3 rounded-2xl bg-cocoa-900 text-cream-50 text-sm font-bold"
+                  >
+                    {t.tabOrders}
+                  </button>
+                  <button
+                    onClick={() => { setOrderSuccess(false); setTab("menu"); }}
+                    className="px-5 py-3 rounded-2xl bg-cream-100 text-cocoa-900 text-sm font-bold border border-cream-200"
+                  >
+                    {t.tabMenu}
+                  </button>
+                </div>
+              </div>
+            ) : cart.length === 0 ? (
+              <div className="bg-white rounded-[28px] p-10 text-center border border-cream-200 shadow-soft">
+                <div className="w-20 h-20 rounded-full bg-caramel-400/10 flex items-center justify-center mx-auto mb-4">
+                  <ShoppingBag className="w-9 h-9 text-caramel-500" />
+                </div>
+                <h3 className="font-serif text-xl font-bold text-cocoa-900 mb-2">Savatcha bo'sh</h3>
+                <p className="text-sm text-cocoa-700/65 mb-5 leading-relaxed">{t.cartEmpty}</p>
+                <button
+                  onClick={() => setTab("menu")}
+                  className="px-6 py-3 rounded-2xl bg-cocoa-900 text-cream-50 text-sm font-bold shadow-md"
+                >
+                  {t.goToMenu}
+                </button>
+              </div>
+            ) : (
+              <>
+                <div className="space-y-3">
+                  {cart.map(({ product, quantity }) => (
+                    <div
+                      key={product.id}
+                      className="bg-white rounded-[22px] p-3 border border-cream-200/80 flex items-center gap-3 shadow-card"
+                    >
+                      <img
+                        src={product.image_url}
+                        alt={getProductName(product)}
+                        className="w-[72px] h-[72px] rounded-2xl object-cover flex-shrink-0 bg-cream-100"
+                      />
+                      <div className="flex-1 min-w-0">
+                        <h3 className="font-bold text-[14px] text-cocoa-900 truncate">
+                          {getProductName(product)}
+                        </h3>
+                        <p className="text-[12px] text-cocoa-700/55 mt-0.5">{formatPrice(product.price)} {t.currency}</p>
+                        <p className="text-[14px] text-caramel-600 font-extrabold mt-1">
+                          {formatPrice(product.price * quantity)} <span className="text-[11px] font-semibold">{t.currency}</span>
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-1 bg-cream-100 rounded-xl p-1 border border-cream-200">
+                        <button onClick={() => updateQty(product.id, -1)} className="w-8 h-8 flex items-center justify-center rounded-lg text-cocoa-900 hover:bg-white transition">
+                          <Minus className="w-3.5 h-3.5" />
+                        </button>
+                        <span className="text-[13px] font-bold w-5 text-center">{quantity}</span>
+                        <button onClick={() => updateQty(product.id, 1)} className="w-8 h-8 flex items-center justify-center rounded-lg text-cocoa-900 hover:bg-white transition">
+                          <Plus className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Checkout Form */}
+                <form onSubmit={handlePlaceOrder} className="bg-white rounded-[28px] p-5 border border-cream-200/80 shadow-soft space-y-4">
+                  <div>
+                    <p className="text-[11px] font-semibold text-caramel-600 uppercase tracking-[0.18em]">Yetkazib berish</p>
+                    <h3 className="font-serif text-xl font-bold text-cocoa-900">{t.checkoutTitle}</h3>
+                  </div>
+
+                  <div className="space-y-3">
+                    <label className="block">
+                      <span className="text-[12px] font-semibold text-cocoa-800 mb-1.5 flex items-center gap-1.5"><User className="w-3.5 h-3.5 text-caramel-500" />{t.yourName}</span>
+                      <input
+                        type="text"
+                        required
+                        placeholder="Ismingizni kiriting"
+                        value={customerName}
+                        onChange={(e) => setCustomerName(e.target.value)}
+                        className="w-full px-4 py-3.5 rounded-2xl border border-cream-200 bg-cream-50/50 text-[14px] text-cocoa-900 placeholder:text-cocoa-700/35"
+                      />
+                    </label>
+                    <label className="block">
+                      <span className="text-[12px] font-semibold text-cocoa-800 mb-1.5 flex items-center gap-1.5"><Phone className="w-3.5 h-3.5 text-caramel-500" />{t.yourPhone}</span>
+                      <input
+                        type="tel"
+                        required
+                        placeholder="+998 90 123 45 67"
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value)}
+                        className="w-full px-4 py-3.5 rounded-2xl border border-cream-200 bg-cream-50/50 text-[14px] text-cocoa-900 placeholder:text-cocoa-700/35"
+                      />
+                    </label>
+                    <label className="block">
+                      <span className="text-[12px] font-semibold text-cocoa-800 mb-1.5 flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5 text-caramel-500" />{t.yourAddress}</span>
+                      <input
+                        type="text"
+                        required
+                        placeholder="Tuman, ko'cha, uy raqami"
+                        value={address}
+                        onChange={(e) => setAddress(e.target.value)}
+                        className="w-full px-4 py-3.5 rounded-2xl border border-cream-200 bg-cream-50/50 text-[14px] text-cocoa-900 placeholder:text-cocoa-700/35"
+                      />
+                    </label>
+                    <label className="block">
+                      <span className="text-[12px] font-semibold text-cocoa-800 mb-1.5 flex items-center gap-1.5"><MessageCircle className="w-3.5 h-3.5 text-caramel-500" />{t.yourComment}</span>
+                      <textarea
+                        rows={2}
+                        placeholder="Masalan: ustiga yozuv, yetkazish vaqti..."
+                        value={comment}
+                        onChange={(e) => setComment(e.target.value)}
+                        className="w-full px-4 py-3 rounded-2xl border border-cream-200 bg-cream-50/50 text-[14px] text-cocoa-900 placeholder:text-cocoa-700/35 resize-none"
+                      />
+                    </label>
+                  </div>
+
+                  {/* Payment Options */}
+                  <div className="space-y-2.5 pt-1">
+                    <div className="text-[13px] font-bold text-cocoa-900">{t.paymentMethod}</div>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() => { setPaymentMethod("cash_on_delivery"); haptic(); }}
+                        className={`relative p-3.5 rounded-2xl border text-left transition-all ${
+                          paymentMethod === "cash_on_delivery"
+                            ? "border-cocoa-900 bg-cream-100 shadow-sm ring-1 ring-cocoa-900/10"
+                            : "border-cream-200 bg-white hover:border-cream-300"
+                        }`}
+                      >
+                        {paymentMethod === "cash_on_delivery" && (
+                          <span className="absolute top-2.5 right-2.5 w-5 h-5 rounded-full bg-cocoa-900 text-white flex items-center justify-center"><Check className="w-3 h-3" /></span>
+                        )}
+                        <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-2">
+                          <Banknote className="w-5 h-5" />
+                        </div>
+                        <div className="text-[12px] font-bold text-cocoa-900 leading-snug">{t.payOnDelivery}</div>
+                        <div className="text-[10px] text-cocoa-700/60 mt-1 leading-snug">{t.payOnDeliveryDesc}</div>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => { setPaymentMethod("prepayment"); haptic(); }}
+                        className={`relative p-3.5 rounded-2xl border text-left transition-all ${
+                          paymentMethod === "prepayment"
+                            ? "border-cocoa-900 bg-cream-100 shadow-sm ring-1 ring-cocoa-900/10"
+                            : "border-cream-200 bg-white hover:border-cream-300"
+                        }`}
+                      >
+                        {paymentMethod === "prepayment" && (
+                          <span className="absolute top-2.5 right-2.5 w-5 h-5 rounded-full bg-cocoa-900 text-white flex items-center justify-center"><Check className="w-3 h-3" /></span>
+                        )}
+                        <div className="w-10 h-10 rounded-xl bg-caramel-400/15 text-caramel-600 flex items-center justify-center mb-2">
+                          <CreditCard className="w-5 h-5" />
+                        </div>
+                        <div className="text-[12px] font-bold text-cocoa-900 leading-snug">{t.prepayment}</div>
+                        <div className="text-[10px] text-cocoa-700/60 mt-1 leading-snug">{t.prepaymentDesc}</div>
+                      </button>
+                    </div>
+
+                    {paymentMethod === "prepayment" && (
+                      <div className="bg-gradient-to-br from-cream-100 to-white border border-caramel-400/30 rounded-2xl p-4 space-y-2 animate-fade-in">
+                        <div className="text-[11px] font-semibold text-cocoa-700/70 uppercase tracking-wide">{t.cardInfoTitle}</div>
+                        <div className="flex items-center justify-between gap-3">
+                          <div>
+                            <div className="font-mono font-bold text-[16px] text-cocoa-900 tracking-wide">
+                              {settings.prepayment_card}
+                            </div>
+                            <div className="text-[12px] text-cocoa-700/70 mt-0.5">
+                              {settings.prepayment_holder}
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={copyCardNumber}
+                            className="px-3.5 py-2.5 rounded-xl bg-cocoa-900 text-cream-50 text-[11px] font-bold flex items-center gap-1.5 active:scale-95 transition-transform flex-shrink-0"
+                          >
+                            {copiedCard ? <><Check className="w-3.5 h-3.5" />{t.copied}</> : <><Copy className="w-3.5 h-3.5" />{t.copyCard}</>}
+                          </button>
+                        </div>
+                        <p className="text-[10px] text-cocoa-700/55">To'lovdan so'ng buyurtma tasdiqlanadi.</p>
+                      </div>
+                    )}
+                  </div>
+
+                  {checkoutError && (
+                    <div className="bg-rose-50 text-rose-700 text-[12px] font-medium px-4 py-3 rounded-xl border border-rose-100">
+                      {checkoutError}
+                    </div>
+                  )}
+
+                  <div className="pt-3 border-t border-dashed border-cream-300 space-y-2">
+                    <div className="flex items-center justify-between text-[13px] text-cocoa-700/70">
+                      <span>Mahsulotlar ({cartCount} ta)</span>
+                      <span>{formatPrice(cartTotal)} {t.currency}</span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-[15px] font-bold text-cocoa-900">{t.total}</span>
+                      <span className="text-[22px] font-extrabold text-cocoa-900 font-serif">
+                        {formatPrice(cartTotal)} <span className="text-[13px] font-sans font-semibold text-cocoa-700/60">{t.currency}</span>
+                      </span>
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={submittingOrder}
+                    className="w-full py-4 rounded-2xl bg-gradient-to-r from-cocoa-900 via-cocoa-800 to-berry-600 text-cream-50 font-bold text-[15px] shadow-glow flex items-center justify-center gap-2 disabled:opacity-70 active:scale-[0.99] transition-transform"
+                  >
+                    {submittingOrder ? <Loader2 className="w-5 h-5 animate-spin" /> : <CheckCircle2 className="w-5 h-5" />}
+                    {submittingOrder ? t.placingOrder : t.placeOrder}
+                  </button>
+                  <p className="text-[10px] text-center text-cocoa-700/45">Buyurtma berganingizdan so'ng operator siz bilan bog'lanadi</p>
+                </form>
+              </>
+            )}
+          </div>
+        )}
+        {/* MY ORDERS TAB */}
+        {tab === "orders" && (
+          <div className="space-y-4 animate-fade-in">
+            <div>
+              <p className="text-[11px] font-semibold text-caramel-600 uppercase tracking-[0.18em]">Buyurtmalar tarixi</p>
+              <h2 className="font-serif text-[26px] font-bold text-cocoa-900 leading-tight">{t.ordersTitle}</h2>
+            </div>
+            {orders.length === 0 ? (
+              <div className="bg-white rounded-[28px] p-10 text-center border border-cream-200 shadow-soft">
+                <div className="w-20 h-20 rounded-full bg-caramel-400/10 flex items-center justify-center mx-auto mb-4">
+                  <ClipboardList className="w-9 h-9 text-caramel-500" />
+                </div>
+                <h3 className="font-serif text-xl font-bold text-cocoa-900 mb-2">Buyurtmalar yo'q</h3>
+                <p className="text-sm text-cocoa-700/65 leading-relaxed">{t.ordersEmpty}</p>
+              </div>
+            ) : (
+              orders.map((order) => {
+                const steps = ["new", "preparing", "delivering", "delivered"];
+                const currentIdx = steps.indexOf(order.status);
+                const meta = statusMeta(order.status);
+                return (
+                  <div key={order.id} className="bg-white rounded-[24px] p-4 border border-cream-200/80 shadow-card space-y-3">
+                    <div className="flex justify-between items-start gap-3">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-extrabold text-[15px] text-cocoa-900">{t.orderNumber} #{order.id}</span>
+                        </div>
+                        <p className="text-[11px] text-cocoa-700/50 mt-0.5">
+                          {new Date(order.created_at).toLocaleString("uz-UZ", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })}
+                        </p>
+                      </div>
+                      <span className={`inline-flex items-center gap-1.5 text-[11px] font-bold px-3 py-1.5 rounded-full ${meta.bg} ${meta.text}`}>
+                        <span className={`w-1.5 h-1.5 rounded-full ${meta.dot}`} />
+                        {meta.label}
+                      </span>
+                    </div>
+
+                    {order.status !== "cancelled" && (
+                      <div className="flex gap-1.5">
+                        {steps.map((s, idx) => (
+                          <div key={s} className="flex-1">
+                            <div className={`h-1.5 rounded-full transition-all ${idx <= currentIdx ? "bg-gradient-to-r from-caramel-400 to-berry-500" : "bg-cream-200"}`} />
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    <div className="bg-cream-50 rounded-2xl p-3 space-y-1.5">
+                      {order.items.map((it, idx) => (
+                        <div key={idx} className="flex justify-between text-[12px] text-cocoa-800">
+                          <span className="truncate pr-2">{it.product_name} <span className="text-cocoa-700/50">× {it.quantity}</span></span>
+                          <span className="font-semibold whitespace-nowrap">{formatPrice(it.unit_price * it.quantity)} {t.currency}</span>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="flex justify-between items-center pt-1">
+                      <span className="text-[13px] font-semibold text-cocoa-700/70">{t.total}</span>
+                      <span className="text-[17px] font-extrabold text-cocoa-900">
+                        {formatPrice(order.total_amount)} <span className="text-[11px] font-semibold text-cocoa-700/55">{t.currency}</span>
+                      </span>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        )}
+
+        {/* ADMIN TAB (Only for verified ADMIN_TELEGRAM_IDS) */}
+        {tab === "admin" && isAdmin && (
+          <AdminPanel
+            lang={lang}
+            headers={authHeaders}
+            onProductsChanged={loadProducts}
+            settings={settings}
+            onSettingsChanged={setSettings}
+          />
+        )}
+      </main>
+
+      {/* Product Detail Modal */}
+      {selectedProduct && (
+        <div
+          className="fixed inset-0 z-50 bg-[#2a1614]/45 backdrop-blur-[4px] flex items-end sm:items-center justify-center"
+          onClick={() => setSelectedProduct(null)}
+        >
+          <div
+            className="bg-[#FFF9F4] w-full max-w-md rounded-t-[30px] sm:rounded-[30px] overflow-hidden shadow-2xl animate-fade-up max-h-[92vh] overflow-y-auto no-scrollbar"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="relative aspect-[4/3.8] bg-cream-100">
+              <img
+                src={selectedProduct.image_url}
+                alt={getProductName(selectedProduct)}
+                className="w-full h-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-black/5 pointer-events-none" />
+              <button
+                onClick={() => setSelectedProduct(null)}
+                className="absolute top-3 right-3 w-9 h-9 rounded-full bg-white/95 flex items-center justify-center text-cocoa-900 shadow-md active:scale-90 transition"
+              >
+                <X className="w-4 h-4" />
+              </button>
+              <div className="absolute top-3 left-3 flex gap-2">
+                {selectedProduct.is_featured && (
+                  <span className="px-3 py-1.5 rounded-full bg-white/95 text-berry-600 text-[11px] font-extrabold shadow-sm">{t.bestseller}</span>
+                )}
+              </div>
+              <div className="absolute bottom-3 left-3">
+                <span className="px-3 py-1.5 rounded-full bg-black/35 backdrop-blur-sm text-white text-[11px] font-semibold">
+                  {selectedProduct.weight}
+                </span>
+              </div>
+            </div>
+            <div className="p-5 space-y-4">
+              <div className="w-10 h-1 bg-cream-300 rounded-full mx-auto -mt-1 mb-1 sm:hidden" />
+              <div>
+                <p className="text-[11px] font-bold text-caramel-600 uppercase tracking-[0.18em] mb-1">
+                  {CATEGORIES.find((c) => c.id === selectedProduct.category)?.[lang] || "Tort"}
+                </p>
+                <h3 className="font-serif text-[28px] font-bold text-cocoa-900 leading-tight">
+                  {getProductName(selectedProduct)}
+                </h3>
+              </div>
+              <p className="text-[14px] text-cocoa-700/75 leading-relaxed">
+                {getProductDesc(selectedProduct) || "Mazali, yangi va sifatli mahsulotlardan tayyorlangan."}
+              </p>
+
+              <div className="flex items-center gap-4 py-3 border-y border-cream-200">
+                <div className="flex-1">
+                  <p className="text-[11px] text-cocoa-700/55 font-medium mb-0.5">Narxi</p>
+                  <div className="text-[24px] font-extrabold text-cocoa-900 font-serif leading-none">
+                    {formatPrice(selectedProduct.price)} <span className="text-[13px] font-sans font-semibold text-cocoa-700/55">{t.currency}</span>
+                  </div>
+                </div>
+                <div className="w-px h-10 bg-cream-200" />
+                <div className="flex-1">
+                  <p className="text-[11px] text-cocoa-700/55 font-medium mb-0.5">Og'irligi</p>
+                  <p className="text-[16px] font-bold text-cocoa-900">{selectedProduct.weight}</p>
+                </div>
+              </div>
+
+              <div className="flex gap-3 pt-1">
+                <button
+                  onClick={() => { toggleFavorite(selectedProduct.id); }}
+                  className={`w-14 h-14 rounded-2xl border flex items-center justify-center transition-all active:scale-95 flex-shrink-0 ${
+                    favoriteIds.includes(selectedProduct.id)
+                      ? "bg-berry-50 border-berry-100 text-berry-500"
+                      : "bg-white border-cream-200 text-cocoa-700/60"
+                  }`}
+                >
+                  <Heart className={`w-5 h-5 ${favoriteIds.includes(selectedProduct.id) ? "fill-berry-500" : ""}`} />
+                </button>
+                <button
+                  onClick={() => { addToCart(selectedProduct); setSelectedProduct(null); }}
+                  className="flex-1 py-4 rounded-2xl bg-gradient-to-r from-cocoa-900 to-berry-600 text-cream-50 font-bold text-[15px] shadow-glow flex items-center justify-center gap-2 active:scale-[0.99] transition-transform"
+                >
+                  <ShoppingBag className="w-5 h-5" />
+                  {t.addToCart}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Floating cart bar (when items in cart and not on cart tab) */}
+      {cartCount > 0 && tab !== "cart" && tab !== "admin" && !showWelcome && (
+        <div className="fixed bottom-[84px] left-0 right-0 z-40 px-4 max-w-md mx-auto pointer-events-none">
+          <button
+            onClick={() => setTab("cart")}
+            className="pointer-events-auto w-full bg-cocoa-900 text-cream-50 rounded-2xl px-4 py-3.5 shadow-glow flex items-center justify-between gap-3 animate-fade-up active:scale-[0.99] transition-transform"
+          >
+            <span className="flex items-center gap-2">
+              <span className="w-7 h-7 rounded-lg bg-white/15 flex items-center justify-center text-[12px] font-extrabold">{cartCount}</span>
+              <span className="text-[13px] font-semibold">Savatchani ko'rish</span>
+            </span>
+            <span className="text-[14px] font-extrabold">{formatPrice(cartTotal)} {t.currency}</span>
+          </button>
+        </div>
+      )}
+
+      {/* Bottom Navigation Bar */}
+      <nav className="fixed bottom-0 left-0 right-0 z-40 glass border-t border-cream-200/70 max-w-md mx-auto safe-bottom">
+        <div className={`grid ${isAdmin ? "grid-cols-5" : "grid-cols-4"} px-2 pt-2 pb-1`}>
+          {[
+            { id: "menu" as MainTab, label: t.tabMenu, icon: CakeSlice },
+            { id: "favorites" as MainTab, label: t.tabFavorites, icon: Heart },
+            { id: "cart" as MainTab, label: t.tabCart, icon: ShoppingBag, badge: cartCount },
+            { id: "orders" as MainTab, label: t.tabOrders, icon: ClipboardList },
+            ...(isAdmin ? [{ id: "admin" as MainTab, label: t.tabAdmin, icon: ShieldCheck }] : []),
+          ].map((item) => {
+            const Icon = item.icon;
+            const active = tab === item.id;
+            const badge = "badge" in item ? (item.badge as number) : 0;
+            return (
+              <button
+                key={item.id}
+                onClick={() => { setTab(item.id); haptic(); }}
+                className={`relative flex flex-col items-center py-2 rounded-2xl transition-all ${
+                  active ? "text-berry-600" : "text-cocoa-700/45"
+                }`}
+              >
+                <div className={`relative px-4 py-1.5 rounded-xl transition-all ${active ? "bg-berry-50" : ""}`}>
+                  <Icon className={`w-[22px] h-[22px] ${active ? "stroke-[2.2]" : "stroke-[1.8]"}`} />
+                  {badge > 0 && (
+                    <span className="absolute -top-1 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-berry-500 text-white text-[10px] font-extrabold flex items-center justify-center shadow-sm ring-2 ring-white">
+                      {badge}
+                    </span>
+                  )}
+                </div>
+                <span className={`text-[10px] mt-1 ${active ? "font-extrabold" : "font-semibold"}`}>{item.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+    </div>
+  );
+}
