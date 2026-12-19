@@ -92,7 +92,7 @@ export default function OlajaApp() {
 
   // Checkout form
   const [customerName, setCustomerName] = useState("");
-  const [phone, setPhone] = useState("");
+  const [phone, setPhone] = useState("+998 ");
   const [address, setAddress] = useState("");
   const [comment, setComment] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<
@@ -250,6 +250,29 @@ export default function OlajaApp() {
     (showToast as any)._t = window.setTimeout(() => setToast(null), 5000);
   };
 
+  const formatPhone = (value: string) => {
+    let digits = value.replace(/\D/g, "");
+    if (digits.startsWith("998")) digits = digits.slice(3);
+    // keep max 9 local digits
+    digits = digits.slice(0, 9);
+    let out = "+998";
+    if (digits.length > 0) out += " " + digits.slice(0, 2);
+    if (digits.length > 2) out += " " + digits.slice(2, 5);
+    if (digits.length > 5) out += " " + digits.slice(5, 7);
+    if (digits.length > 7) out += " " + digits.slice(7, 9);
+    return out + (digits.length === 0 ? " " : "");
+  };
+
+  const handlePhoneChange = (value: string) => {
+    // if user deletes everything, keep prefix
+    const digits = value.replace(/\D/g, "");
+    if (digits.length === 0 || digits === "998") {
+      setPhone("+998 ");
+      return;
+    }
+    setPhone(formatPhone(value));
+  };
+
   const toggleFavorite = async (productId: number) => {
     haptic("light");
     const wasFav = favoriteIds.includes(productId);
@@ -325,10 +348,11 @@ export default function OlajaApp() {
 
     const nameOk = customerName.trim().length >= 2;
     const phoneDigits = phone.replace(/\D/g, "");
-    const phoneOk = phoneDigits.length >= 9 && phoneDigits.length <= 15;
+    // Accept Uzbek format: 998 + 9 digits = 12 digits. Also accept if user typed full intl.
+    const phoneOk = phoneDigits.length === 12 && phoneDigits.startsWith("998");
     const addressOk = address.trim().length >= 5;
 
-    if (!nameOk || !phone.trim() || !address.trim()) {
+    if (!nameOk || !customerName.trim() || !address.trim()) {
       setCheckoutError(t.fillRequired);
       return;
     }
@@ -860,14 +884,14 @@ export default function OlajaApp() {
                       <input
                         type="tel"
                         required
-                        inputMode="tel"
+                        inputMode="numeric"
                         autoComplete="tel"
-                        pattern="[0-9+()\-\s]{9,20}"
-                        maxLength={20}
+                        maxLength={17}
                         placeholder={t.phonePlaceholder}
                         value={phone}
-                        onChange={(e) => setPhone(e.target.value.replace(/[^0-9+()\-\s]/g, ""))}
-                        className="w-full px-4 py-3.5 rounded-2xl border border-cream-200 bg-cream-50/50 text-[14px] text-cocoa-900 placeholder:text-cocoa-700/35"
+                        onFocus={() => { if (!phone || !phone.startsWith("+998")) setPhone("+998 "); }}
+                        onChange={(e) => handlePhoneChange(e.target.value)}
+                        className="w-full px-4 py-3.5 rounded-2xl border border-cream-200 bg-cream-50/50 text-[14px] text-cocoa-900 placeholder:text-cocoa-700/35 tracking-wide"
                       />
                     </label>
                     <label className="block">
