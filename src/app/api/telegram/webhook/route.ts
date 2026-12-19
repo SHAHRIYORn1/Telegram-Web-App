@@ -139,12 +139,22 @@ function escapeHtml(str: string) {
 }
 
 async function askLanguage(chatId: number) {
-  await tg("sendMessage", {
+  const caption = "🍰 <b>Olaja To'rt Markazi</b>\n\n🇺🇿🇷🇺\n<b>Tilni tanlang / Выберите язык / Тилни танланг</b>";
+  const photoRes = await tg("sendPhoto", {
     chat_id: chatId,
-    text: "🇺🇿🇷🇺\n<b>Tilni tanlang / Выберите язык / Тилни танланг</b>",
+    photo: LOGO_URL,
+    caption,
     parse_mode: "HTML",
     reply_markup: langKeyboard(),
   });
+  if (!photoRes?.ok) {
+    await tg("sendMessage", {
+      chat_id: chatId,
+      text: caption,
+      parse_mode: "HTML",
+      reply_markup: langKeyboard(),
+    });
+  }
 }
 
 export async function POST(req: Request) {
