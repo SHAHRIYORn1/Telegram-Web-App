@@ -691,28 +691,30 @@ export default function OlajaApp() {
                             {getProductName(p)}
                           </h3>
                         </div>
-                        <div className="mt-2 flex items-end justify-between gap-2">
-                          <div>
-                            <p className="text-[15px] font-extrabold text-cocoa-900 leading-none">
-                              {formatPrice(p.price)}
-                            </p>
-                            <p className="text-[10px] text-cocoa-700/55 font-medium mt-0.5">{t.currency}</p>
+                        <div className="mt-2">
+                          <div className="flex items-end justify-between gap-2 min-w-0">
+                            <div className="min-w-0">
+                              <p className="text-[15px] font-extrabold text-cocoa-900 leading-none truncate">
+                                {formatPrice(p.price)}
+                              </p>
+                              <p className="text-[10px] text-cocoa-700/55 font-medium mt-0.5">{t.currency}</p>
+                            </div>
                           </div>
                           {qty === 0 ? (
                             <button
                               onClick={() => addToCart(p)}
-                              className="w-9 h-9 rounded-xl bg-cocoa-900 text-cream-50 flex items-center justify-center shadow-md shadow-cocoa-900/15 active:scale-90 transition-transform flex-shrink-0"
-                              aria-label={t.addToCart}
+                              className="mt-2 w-full min-w-0 px-2 py-2.5 rounded-xl bg-cocoa-900 text-cream-50 text-[11px] font-bold leading-tight text-center overflow-hidden whitespace-nowrap text-ellipsis shadow-md shadow-cocoa-900/15 active:scale-[0.98] transition-transform"
+                              aria-label={t.orderCake}
                             >
-                              <Plus className="w-4 h-4" />
+                              {t.orderCake}
                             </button>
                           ) : (
-                            <div className="flex items-center gap-1 bg-cocoa-900 text-cream-50 rounded-xl px-1 py-1 shadow-md shadow-cocoa-900/15">
-                              <button onClick={() => updateQty(p.id, -1)} className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-white/10 active:scale-90 transition">
+                            <div className="mt-2 w-full min-w-0 flex items-center justify-between gap-1 bg-cocoa-900 text-cream-50 rounded-xl px-1.5 py-1.5 shadow-md shadow-cocoa-900/15">
+                              <button onClick={() => updateQty(p.id, -1)} className="w-9 h-8 flex items-center justify-center rounded-lg hover:bg-white/10 active:scale-90 transition flex-shrink-0" aria-label="−">
                                 <Minus className="w-3.5 h-3.5" />
                               </button>
-                              <span className="text-[12px] font-bold min-w-[14px] text-center">{qty}</span>
-                              <button onClick={() => updateQty(p.id, 1)} className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-white/10 active:scale-90 transition">
+                              <span className="text-[11px] font-bold text-center truncate">{t.inCart} ({qty})</span>
+                              <button onClick={() => updateQty(p.id, 1)} className="w-9 h-8 flex items-center justify-center rounded-lg hover:bg-white/10 active:scale-90 transition flex-shrink-0" aria-label="+">
                                 <Plus className="w-3.5 h-3.5" />
                               </button>
                             </div>
@@ -1180,10 +1182,10 @@ export default function OlajaApp() {
                 </button>
                 <button
                   onClick={() => { addToCart(selectedProduct); setSelectedProduct(null); }}
-                  className="flex-1 py-4 rounded-2xl bg-gradient-to-r from-cocoa-900 to-berry-600 text-cream-50 font-bold text-[15px] shadow-glow flex items-center justify-center gap-2 active:scale-[0.99] transition-transform"
+                  className="flex-1 min-w-0 py-4 px-2 rounded-2xl bg-gradient-to-r from-cocoa-900 to-berry-600 text-cream-50 font-bold text-[14px] shadow-glow flex items-center justify-center gap-2 active:scale-[0.99] transition-transform overflow-hidden"
                 >
-                  <ShoppingBag className="w-5 h-5" />
-                  {t.addToCart}
+                  <ShoppingBag className="w-5 h-5 flex-shrink-0" />
+                  <span className="truncate">{t.orderCake}</span>
                 </button>
               </div>
             </div>
