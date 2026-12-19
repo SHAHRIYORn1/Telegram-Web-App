@@ -77,11 +77,43 @@ export async function GET(req: Request) {
     `);
     summary.totalOrders = parseInt(countRes.rows[0]?.total_orders || "0", 10) || 0;
 
+    // Bot audience stats (independent of the selected sales period)
+    const usersRes = await pool.query<{
+      total_users: string;
+      new_today: string;
+      active_today: string;
+      active_week: string;
+      lang_uz: string;
+      lang_cyrl: string;
+      lang_ru: string;
+    }>(`
+      SELECT
+        COUNT(*)::text AS total_users,
+        COUNT(*) FILTER (WHERE created_at >= CURRENT_DATE)::text AS new_today,
+        COUNT(*) FILTER (WHERE updated_at >= CURRENT_DATE)::text AS active_today,
+        COUNT(*) FILTER (WHERE updated_at >= NOW() - INTERVAL '7 days')::text AS active_week,
+        COUNT(*) FILTER (WHERE lang = 'uz')::text AS lang_uz,
+        COUNT(*) FILTER (WHERE lang = 'uz_cyrl')::text AS lang_cyrl,
+        COUNT(*) FILTER (WHERE lang = 'ru')::text AS lang_ru
+      FROM bot_users
+    `);
+    const u = usersRes.rows[0] || ({} as any);
+    const botUsers = {
+      totalUsers: parseInt(u.total_users || "0", 10) || 0,
+      newToday: parseInt(u.new_today || "0", 10) || 0,
+      activeToday: parseInt(u.active_today || "0", 10) || 0,
+      activeWeek: parseInt(u.active_week || "0", 10) || 0,
+      langUz: parseInt(u.lang_uz || "0", 10) || 0,
+      langCyrl: parseInt(u.lang_cyrl || "0", 10) || 0,
+      langRu: parseInt(u.lang_ru || "0", 10) || 0,
+    };
+
     return NextResponse.json({
       period,
       summary,
       topSelling,
       notSelling,
+      botUsers,
     });
   } catch (err) {
     console.error("GET /api/analytics error:", err);

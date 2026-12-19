@@ -13,6 +13,7 @@ import {
   TrendingUp,
   AlertCircle,
   Loader2,
+  Users,
 } from "lucide-react";
 import {
   AnalyticsData,
@@ -681,6 +682,40 @@ export default function AdminPanel({
                   </div>
                   <div className="text-sm font-bold text-caramel-600 mt-1.5">
                     {analytics.summary.totalRevenue.toLocaleString("ru-RU")}
+                  </div>
+                </div>
+              </div>
+
+              {/* Bot audience */}
+              <div className="bg-white rounded-2xl p-4 border border-cream-200 shadow-sm space-y-3">
+                <div className="flex items-center gap-2 font-bold text-sm text-cocoa-900">
+                  <Users className="w-4 h-4 text-caramel-600" />
+                  {t.botUsersTitle}
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="rounded-xl bg-cream-50 border border-cream-200 p-2.5 text-center">
+                    <div className="text-[10px] text-cocoa-700/70">{t.totalUsers}</div>
+                    <div className="text-lg font-extrabold text-cocoa-900">{analytics.botUsers.totalUsers}</div>
+                  </div>
+                  <div className="rounded-xl bg-cream-50 border border-cream-200 p-2.5 text-center">
+                    <div className="text-[10px] text-cocoa-700/70">{t.newToday}</div>
+                    <div className="text-lg font-extrabold text-emerald-600">{analytics.botUsers.newToday}</div>
+                  </div>
+                  <div className="rounded-xl bg-cream-50 border border-cream-200 p-2.5 text-center">
+                    <div className="text-[10px] text-cocoa-700/70">{t.activeToday}</div>
+                    <div className="text-lg font-extrabold text-blue-600">{analytics.botUsers.activeToday}</div>
+                  </div>
+                  <div className="rounded-xl bg-cream-50 border border-cream-200 p-2.5 text-center">
+                    <div className="text-[10px] text-cocoa-700/70">{t.activeWeek}</div>
+                    <div className="text-lg font-extrabold text-purple-600">{analytics.botUsers.activeWeek}</div>
+                  </div>
+                </div>
+                <div className="pt-1 border-t border-cream-200">
+                  <p className="text-[10px] font-semibold text-cocoa-700/60 mb-2">{t.langBreakdown}</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    <span className="px-2.5 py-1 rounded-full bg-cream-100 text-[11px] font-semibold text-cocoa-800">🇺🇿 O'zb: {analytics.botUsers.langUz}</span>
+                    <span className="px-2.5 py-1 rounded-full bg-cream-100 text-[11px] font-semibold text-cocoa-800">🇺🇿 Ўзб: {analytics.botUsers.langCyrl}</span>
+                    <span className="px-2.5 py-1 rounded-full bg-cream-100 text-[11px] font-semibold text-cocoa-800">🇷🇺 Рус: {analytics.botUsers.langRu}</span>
                   </div>
                 </div>
               </div>

@@ -64,6 +64,15 @@ export interface AnalyticsData {
   };
   topSelling: AnalyticsProduct[];
   notSelling: AnalyticsProduct[];
+  botUsers: {
+    totalUsers: number;
+    newToday: number;
+    activeToday: number;
+    activeWeek: number;
+    langUz: number;
+    langCyrl: number;
+    langRu: number;
+  };
 }
 
 export interface AppSettings {
