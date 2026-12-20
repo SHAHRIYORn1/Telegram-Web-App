@@ -7,12 +7,15 @@ export const LANG_LABELS: Record<Lang, string> = {
 };
 
 export const CATEGORIES = [
-  { id: "all", uz: "Barchasi", uz_cyrl: "Барчаси", ru: "Все" },
+  { id: "all", uz: "Hammasi", uz_cyrl: "Ҳаммаси", ru: "Все" },
   { id: "fiction", uz: "Badiiy", uz_cyrl: "Бадиий", ru: "Художественная" },
+  { id: "action", uz: "Jangari", uz_cyrl: "Жангари", ru: "Боевик" },
+  { id: "comedy", uz: "Komediya", uz_cyrl: "Комедия", ru: "Комедия" },
   { id: "business", uz: "Biznes", uz_cyrl: "Бизнес", ru: "Бизнес" },
+  { id: "religious", uz: "Diniy", uz_cyrl: "Диний", ru: "Религиозная" },
+  { id: "children", uz: "Bolalar", uz_cyrl: "Болалар", ru: "Детская" },
+  { id: "textbook", uz: "Darslik", uz_cyrl: "Дарслик", ru: "Учебная" },
   { id: "psychology", uz: "Psixologiya", uz_cyrl: "Психология", ru: "Психология" },
-  { id: "children", uz: "Bolalar", uz_cyrl: "Болалар", ru: "Детские" },
-  { id: "textbook", uz: "Darsliklar", uz_cyrl: "Дарсликлар", ru: "Учебники" },
 ];
 
 export const TRANSLATIONS = {
@@ -60,8 +63,6 @@ export const TRANSLATIONS = {
     ordersEmpty: "Sizda hali buyurtmalar yo'q.",
     orderNumber: "Buyurtma",
     status_new: "Qabul qilindi",
-    status_preparing: "Tayyorlanmoqda",
-    status_delivering: "Yetkazilmoqda",
     status_delivered: "Yetkazib berildi",
     status_cancelled: "Bekor qilindi",
     adminTitle: "Admin Boshqaruv Paneli",
@@ -228,8 +229,6 @@ export const TRANSLATIONS = {
     ordersEmpty: "Сизда ҳали буюртмалар йўқ.",
     orderNumber: "Буюртма",
     status_new: "Қабул қилинди",
-    status_preparing: "Тайёрланмоқда",
-    status_delivering: "Етказилмоқда",
     status_delivered: "Етказиб берилди",
     status_cancelled: "Бекор қилинди",
     adminTitle: "Админ Бошқарув Панели",
@@ -396,8 +395,6 @@ export const TRANSLATIONS = {
     ordersEmpty: "У вас пока нет заказов.",
     orderNumber: "Заказ",
     status_new: "Принят",
-    status_preparing: "Готовится",
-    status_delivering: "В пути",
     status_delivered: "Доставлен",
     status_cancelled: "Отменён",
     adminTitle: "Панель администратора",

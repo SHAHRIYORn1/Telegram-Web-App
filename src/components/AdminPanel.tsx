@@ -311,6 +311,8 @@ export default function AdminPanel({
   const handleCreateCake = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newCake.name_uz.trim() || !newCake.price) return;
+    const customCat = (newCake as any).customCategory?.trim();
+    const categoryToSave = newCake.category === "__custom__" ? (customCat || "fiction") : newCake.category;
     setSavingCake(true);
     try {
       const res = await fetch("/api/products", {
@@ -318,6 +320,7 @@ export default function AdminPanel({
         headers: { ...headers, "Content-Type": "application/json" },
         body: JSON.stringify({
           ...newCake,
+          category: categoryToSave,
           price: Number(newCake.price),
         }),
       });
@@ -397,8 +400,6 @@ export default function AdminPanel({
 
   const statusBadgeColor: Record<OrderStatus, string> = {
     new: "bg-amber-100 text-amber-800 border-amber-200",
-    preparing: "bg-blue-100 text-blue-800 border-blue-200",
-    delivering: "bg-purple-100 text-purple-800 border-purple-200",
     delivered: "bg-emerald-100 text-emerald-800 border-emerald-200",
     cancelled: "bg-rose-100 text-rose-800 border-rose-200",
   };
@@ -442,8 +443,6 @@ export default function AdminPanel({
             {[
               { id: "all", label: t.allOrders },
               { id: "new", label: t.status_new },
-              { id: "preparing", label: t.status_preparing },
-              { id: "delivering", label: t.status_delivering },
               { id: "delivered", label: t.status_delivered },
             ].map((f) => (
               <button
@@ -539,14 +538,12 @@ export default function AdminPanel({
                   {(() => {
                     const isFinal = order.status === "delivered" || order.status === "cancelled";
                     const allowed: Record<string, string[]> = {
-                      new: ["preparing", "delivering", "delivered", "cancelled"],
-                      preparing: ["delivering", "delivered", "cancelled"],
-                      delivering: ["delivered", "cancelled"],
-                      delivered: [],
-                      cancelled: [],
-                    };
+                                new: ["delivered", "cancelled"],
+                                delivered: [],
+                                cancelled: [],
+                              };
                     const can = (st: string) => !isFinal && (allowed[order.status] || []).includes(st);
-                    const Btn = ({st, label, activeCls, idleCls}:{st:"preparing"|"delivering"|"delivered"|"cancelled"; label:string; activeCls:string; idleCls:string;}) => (
+                    const Btn = ({st, label, activeCls, idleCls}:{st:"delivered"|"cancelled"; label:string; activeCls:string; idleCls:string;}) => (
                       <button
                         onClick={() => can(st) && updateOrderStatus(order.id, st)}
                         disabled={!can(st)}
@@ -557,8 +554,6 @@ export default function AdminPanel({
                     );
                     return (
                       <>
-                        <Btn st="preparing" label={t.status_preparing} activeCls="bg-blue-600 text-white border-blue-600" idleCls="bg-blue-50 text-blue-700 border-blue-200" />
-                        <Btn st="delivering" label={t.status_delivering} activeCls="bg-purple-600 text-white border-purple-600" idleCls="bg-purple-50 text-purple-700 border-purple-200" />
                         <Btn st="delivered" label={t.status_delivered} activeCls="bg-emerald-600 text-white border-emerald-600" idleCls="bg-emerald-50 text-emerald-700 border-emerald-200" />
                         <Btn st="cancelled" label={t.status_cancelled} activeCls="bg-rose-600 text-white border-rose-600" idleCls="bg-rose-50 text-rose-700 border-rose-200" />
                       </>
@@ -650,7 +645,17 @@ export default function AdminPanel({
                     {c[lang]}
                   </option>
                 ))}
+                <option value="__custom__">{lang === "ru" ? "+ Другой жанр" : lang === "uz_cyrl" ? "+ Бошқа жанр" : "+ Boshqa tur"}</option>
               </select>
+              {newCake.category === "__custom__" && (
+                <input
+                  required
+                  placeholder={lang === "ru" ? "Напр: Комедия / Боевик" : lang === "uz_cyrl" ? "Масалан: Комедия / Жангари" : "Masalan: Komediya / Jangari"}
+                  value={(newCake as any).customCategory || ""}
+                  onChange={(e) => setNewCake({ ...newCake, customCategory: e.target.value } as any)}
+                  className="w-full px-3 py-2.5 rounded-xl border border-cream-200 text-sm bg-surface focus:outline-none focus:border-caramel-500"
+                />
+              )}
               <textarea
                 rows={2}
                 placeholder={t.cakeDesc}

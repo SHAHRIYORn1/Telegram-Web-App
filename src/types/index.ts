@@ -24,8 +24,6 @@ export interface OrderItem {
 
 export type OrderStatus =
   | "new"
-  | "preparing"
-  | "delivering"
   | "delivered"
   | "cancelled";
 

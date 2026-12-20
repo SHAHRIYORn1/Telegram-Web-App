@@ -535,11 +535,9 @@ export default function TaskinKitobApp() {
       string,
       { label: string; bg: string; text: string; dot: string; icon: React.ReactNode }
     > = {
-      new: { label: t.status_new, bg: "bg-amber-50", text: "text-amber-700", dot: "bg-amber-400", icon: <Clock className="w-3.5 h-3.5" /> },
-      preparing: { label: t.status_preparing, bg: "bg-blue-50", text: "text-blue-700", dot: "bg-blue-400", icon: <BookOpen className="w-3.5 h-3.5" /> },
-      delivering: { label: t.status_delivering, bg: "bg-purple-50", text: "text-purple-700", dot: "bg-purple-400", icon: <Truck className="w-3.5 h-3.5" /> },
-      delivered: { label: t.status_delivered, bg: "bg-emerald-50", text: "text-emerald-700", dot: "bg-emerald-400", icon: <CheckCircle2 className="w-3.5 h-3.5" /> },
-      cancelled: { label: t.status_cancelled, bg: "bg-rose-50", text: "text-rose-700", dot: "bg-rose-400", icon: <X className="w-3.5 h-3.5" /> },
+      new: { label: t.status_new, bg: "bg-amber-50", text: "text-amber-800", dot: "bg-amber-400", icon: <Clock className="w-3.5 h-3.5" /> },
+      delivered: { label: t.status_delivered, bg: "bg-emerald-50", text: "text-emerald-700", dot: "bg-emerald-500", icon: <Check className="w-3.5 h-3.5" /> },
+      cancelled: { label: t.status_cancelled, bg: "bg-rose-50", text: "text-rose-700", dot: "bg-rose-500", icon: <AlertCircle className="w-3.5 h-3.5" /> },
     };
     return map[status] || map.new;
   };
@@ -799,7 +797,7 @@ export default function TaskinKitobApp() {
                       <div className="p-3 flex-1 flex flex-col">
                         <div className="flex-1 cursor-pointer" onClick={() => setSelectedProduct(p)}>
                           <p className="text-[0.625rem] font-semibold text-caramel-600 uppercase tracking-wide mb-0.5">
-                            {CATEGORIES.find((c) => c.id === p.category)?.[lang] || "Kitob"}
+                            {CATEGORIES.find((c) => c.id === p.category)?.[lang] || p.category || "Kitob"}
                           </p>
                           <h3 className="font-bold text-[0.8125rem] text-cocoa-900 line-clamp-2 leading-snug min-h-[34px]">
                             {getProductName(p)}
@@ -1163,7 +1161,7 @@ export default function TaskinKitobApp() {
               </div>
             ) : (
               orders.map((order) => {
-                const steps = ["new", "preparing", "delivering", "delivered"];
+                const steps = ["new", "delivered"];
                 const currentIdx = steps.indexOf(order.status);
                 const meta = statusMeta(order.status);
                 return (
@@ -1266,7 +1264,7 @@ export default function TaskinKitobApp() {
               <div className="w-10 h-1 bg-cream-300 rounded-full mx-auto -mt-1 mb-1 sm:hidden" />
               <div>
                 <p className="text-[0.6875rem] font-bold text-caramel-600 uppercase tracking-[0.18em] mb-1">
-                  {CATEGORIES.find((c) => c.id === selectedProduct.category)?.[lang] || "Kitob"}
+                  {CATEGORIES.find((c) => c.id === selectedProduct.category)?.[lang] || selectedProduct.category || "Kitob"}
                 </p>
                 <h3 className="font-serif text-[1.75rem] font-bold text-cocoa-900 leading-tight">
                   {getProductName(selectedProduct)}
