@@ -46,7 +46,7 @@ export default function RootLayout({
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem('taskinkitob_theme');if(['light','sand','sky','dark'].indexOf(t)<0)t='light';document.documentElement.setAttribute('data-theme',t);var f=localStorage.getItem('taskinkitob_fontsize');if(['sm','md','lg','xl'].indexOf(f)<0)f='md';document.documentElement.setAttribute('data-font',f);}catch(e){}})();`,
+            __html: `(function(){try{var t=localStorage.getItem('kosmetika_theme');if(['light','sand','sky','dark'].indexOf(t)<0)t='light';document.documentElement.setAttribute('data-theme',t);var f=localStorage.getItem('kosmetika_fontsize');if(['sm','md','lg','xl'].indexOf(f)<0)f='md';document.documentElement.setAttribute('data-font',f);}catch(e){}})();`,
           }}
         />
         <Script

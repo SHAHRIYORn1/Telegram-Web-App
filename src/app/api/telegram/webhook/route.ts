@@ -8,16 +8,16 @@ export const dynamic = "force-dynamic";
 
 type Lang = "uz" | "uz_cyrl" | "ru";
 
-const APP_URL = process.env.APP_URL || "https://taskinkitob.vercel.app";
+const APP_URL = process.env.APP_URL || "https://taskinmahsulot.vercel.app";
 const RAW_BASE = process.env.NEXT_PUBLIC_APP_URL || APP_URL;
-const LOGO_URL = `${APP_URL}/taskinkitob-logo.png`;
+const LOGO_URL = `${APP_URL}/logo.png`;
 
 const I18N: Record<Lang, any> = {
   uz: {
     chooseLang: "Tilni tanlang / Выберите язык / Тилни танланг:",
     hello: "Assalomu alaykum, {name}! 👋",
     welcome:
-      "📚 <b>TaskinKitob</b>ga xush kelibsiz!\n\nBu yerda siz tanlangan kitoblarni ko'rishingiz va bir necha bosishda buyurtma berishingiz mumkin.\n\nQuyidagi tugmani bosib mini ilovani oching 👇",
+      "📚 <b>Kosmetika</b>ga xush kelibsiz!\n\nBu yerda siz tanlangan mahsulotlarni ko'rishingiz va bir necha bosishda buyurtma berishingiz mumkin.\n\nQuyidagi tugmani bosib mini ilovani oching 👇",
     openApp: "📚 Mini ilovani ochish",
     changeLang: "🌐 Tilni o'zgartirish",
     langHint: "Tilni o'zgartirish uchun /lang yuboring.",
@@ -29,7 +29,7 @@ const I18N: Record<Lang, any> = {
     chooseLang: "Тилни танланг / Tilni tanlang / Выберите язык:",
     hello: "Ассалому алайкум, {name}! 👋",
     welcome:
-      "📚 <b>TaskinKitob</b>га хуш келибсиз!\n\nБу ерда сиз танланган китобларни кўришингиз ва бир неча босишда буюртма беришингиз мумкин.\n\nҚуйидаги тугмани босиб мини иловани очинг 👇",
+      "📚 <b>Kosmetika</b>га хуш келибсиз!\n\nБу ерда сиз танланган маҳсулотларни кўришингиз ва бир неча босишда буюртма беришингиз мумкин.\n\nҚуйидаги тугмани босиб мини иловани очинг 👇",
     openApp: "📚 Мини иловани очиш",
     changeLang: "🌐 Тилни ўзгартириш",
     langHint: "Тилни ўзгартириш учун /lang юборинг.",
@@ -41,7 +41,7 @@ const I18N: Record<Lang, any> = {
     chooseLang: "Выберите язык / Tilni tanlang / Тилни танланг:",
     hello: "Здравствуйте, {name}! 👋",
     welcome:
-      "📚 Добро пожаловать в <b>TaskinKitob</b>!\n\nЗдесь вы можете посмотреть избранные книги и оформить заказ в несколько кликов.\n\nНажмите кнопку ниже, чтобы открыть мини-приложение 👇",
+      "📚 Добро пожаловать в <b>Kosmetika</b>!\n\nЗдесь вы можете посмотреть избранные товары и оформить заказ в несколько кликов.\n\nНажмите кнопку ниже, чтобы открыть мини-приложение 👇",
     openApp: "📚 Открыть мини-приложение",
     changeLang: "🌐 Изменить язык",
     langHint: "Чтобы сменить язык, отправьте /lang.",
@@ -155,7 +155,7 @@ async function sendMutedNotice(chatId: number, lang: Lang) {
 }
 
 async function askLanguage(chatId: number) {
-  const caption = "📚 <b>TaskinKitob</b>\n\n🇺🇿🇷🇺\n<b>Tilni tanlang / Выберите язык / Тилни танланг</b>";
+  const caption = "📚 <b>Kosmetika</b>\n\n🇺🇿🇷🇺\n<b>Tilni tanlang / Выберите язык / Тилни танланг</b>";
   const photoRes = await tg("sendPhoto", {
     chat_id: chatId,
     photo: LOGO_URL,
@@ -302,5 +302,5 @@ export async function POST(req: Request) {
 }
 
 export async function GET() {
-  return NextResponse.json({ ok: true, webhook: "taskinkitob" });
+  return NextResponse.json({ ok: true, webhook: "taskinmahsulot" });
 }

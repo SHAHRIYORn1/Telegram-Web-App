@@ -1,5 +1,5 @@
-import TaskinKitobApp from "@/components/TaskinKitobApp";
+import KosmetikaApp from "@/components/TaskinKitobApp";
 
-export default function HomePage() {
-  return <TaskinKitobApp />;
+export default function Home() {
+  return <KosmetikaApp />;
 }

@@ -105,7 +105,7 @@ function formatDateSafe(value?: string | null): string {
   }
 }
 
-export default function TaskinKitobApp() {
+export default function KosmetikaApp() {
   const [lang, setLang] = useState<Lang>("uz");
   const t = TRANSLATIONS[lang];
 
@@ -125,7 +125,7 @@ export default function TaskinKitobApp() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [settings, setSettings] = useState<AppSettings>({
     prepayment_card: "8600 0000 0000 0000",
-    prepayment_holder: "TaskinKitob",
+    prepayment_holder: "Kosmetika",
   });
 
   // Welcome screen
@@ -161,22 +161,22 @@ export default function TaskinKitobApp() {
 
   // Initialize Telegram WebApp & persisted local preferences
   useEffect(() => {
-    const savedLang = localStorage.getItem("taskinkitob_lang") as Lang | null;
+    const savedLang = localStorage.getItem("kosmetika_lang") as Lang | null;
     if (savedLang && ["uz", "uz_cyrl", "ru"].includes(savedLang)) {
       setLang(savedLang);
     }
 
-    const seenWelcome = sessionStorage.getItem("taskinkitob_welcome_seen");
+    const seenWelcome = sessionStorage.getItem("kosmetika_welcome_seen");
     if (seenWelcome) setShowWelcome(false);
 
-    let gId = localStorage.getItem("taskinkitob_guest_id");
+    let gId = localStorage.getItem("taskinmahsulot_guest_id");
     if (!gId) {
       gId = String(Math.floor(100000000 + Math.random() * 899999999));
-      localStorage.setItem("taskinkitob_guest_id", gId);
+      localStorage.setItem("taskinmahsulot_guest_id", gId);
     }
     setGuestId(gId);
 
-    const savedCart = localStorage.getItem("taskinkitob_cart");
+    const savedCart = localStorage.getItem("taskinmahsulot_cart");
     if (savedCart) {
       try {
         setCart(JSON.parse(savedCart));
@@ -208,16 +208,16 @@ export default function TaskinKitobApp() {
   }, []);
 
   useEffect(() => {
-    localStorage.setItem("taskinkitob_lang", lang);
+    localStorage.setItem("kosmetika_lang", lang);
   }, [lang]);
 
   // Load saved appearance preferences after mount (head script already applied them pre-paint)
   useEffect(() => {
-    const savedTheme = localStorage.getItem("taskinkitob_theme") as ThemePref | null;
+    const savedTheme = localStorage.getItem("kosmetika_theme") as ThemePref | null;
     if (savedTheme && ["light", "sand", "sky", "dark"].includes(savedTheme)) {
       setTheme(savedTheme);
     }
-    const savedFont = localStorage.getItem("taskinkitob_fontsize") as FontSizePref | null;
+    const savedFont = localStorage.getItem("kosmetika_fontsize") as FontSizePref | null;
     if (savedFont && ["sm", "md", "lg", "xl"].includes(savedFont)) {
       setFontSize(savedFont);
     }
@@ -227,7 +227,7 @@ export default function TaskinKitobApp() {
   useEffect(() => {
     if (!prefsReady) return;
     document.documentElement.setAttribute("data-theme", theme);
-    localStorage.setItem("taskinkitob_theme", theme);
+    localStorage.setItem("kosmetika_theme", theme);
     const meta = document.querySelector('meta[name="themeColor"], meta[name="theme-color"]');
     const opt = THEME_OPTIONS.find((o) => o.id === theme);
     if (meta && opt) meta.setAttribute("content", opt.meta);
@@ -236,11 +236,11 @@ export default function TaskinKitobApp() {
   useEffect(() => {
     if (!prefsReady) return;
     document.documentElement.setAttribute("data-font", fontSize);
-    localStorage.setItem("taskinkitob_fontsize", fontSize);
+    localStorage.setItem("kosmetika_fontsize", fontSize);
   }, [fontSize, prefsReady]);
 
   useEffect(() => {
-    localStorage.setItem("taskinkitob_cart", JSON.stringify(cart));
+    localStorage.setItem("taskinmahsulot_cart", JSON.stringify(cart));
   }, [cart]);
 
   const authHeaders = useMemo(() => {
@@ -523,7 +523,7 @@ export default function TaskinKitobApp() {
   };
 
   const dismissWelcome = () => {
-    sessionStorage.setItem("taskinkitob_welcome_seen", "1");
+    sessionStorage.setItem("kosmetika_welcome_seen", "1");
     setShowWelcome(false);
     haptic("light");
   };
@@ -556,8 +556,8 @@ export default function TaskinKitobApp() {
                 <div className="relative w-28 h-28 rounded-full p-1 bg-gradient-to-br from-caramel-300 via-cream-100 to-berry-400 shadow-glow">
                   <div className="w-full h-full rounded-full overflow-hidden bg-cream-100 ring-4 ring-surface">
                     <Image
-                      src="/taskinkitob-logo.png"
-                      alt="TaskinKitob"
+                      src="/logo.png"
+                      alt="Kosmetika"
                       width={112}
                       height={112}
                       className="w-full h-full object-cover"
@@ -619,7 +619,7 @@ export default function TaskinKitobApp() {
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <div className="relative w-11 h-11 rounded-2xl overflow-hidden shadow-card ring-2 ring-surface flex-shrink-0">
-              <Image src="/taskinkitob-logo.png" alt="TaskinKitob" width={44} height={44} className="w-full h-full object-cover" priority />
+              <Image src="/logo.png" alt="Kosmetika" width={44} height={44} className="w-full h-full object-cover" priority />
             </div>
             <div className="min-w-0">
               <h1 className="font-serif font-bold text-[1.0625rem] leading-tight text-cocoa-900 truncate">
@@ -674,7 +674,7 @@ export default function TaskinKitobApp() {
                 </p>
               </div>
               <div className="absolute right-3 bottom-3 w-24 h-24 rounded-3xl overflow-hidden rotate-6 shadow-2xl ring-4 ring-white/10">
-                <Image src="/taskinkitob-logo.png" alt="TaskinKitob" width={96} height={96} className="w-full h-full object-cover" />
+                <Image src="/logo.png" alt="Kosmetika" width={96} height={96} className="w-full h-full object-cover" />
               </div>
             </div>
 
@@ -797,7 +797,7 @@ export default function TaskinKitobApp() {
                       <div className="p-3 flex-1 flex flex-col">
                         <div className="flex-1 cursor-pointer" onClick={() => setSelectedProduct(p)}>
                           <p className="text-[0.625rem] font-semibold text-caramel-600 uppercase tracking-wide mb-0.5">
-                            {CATEGORIES.find((c) => c.id === p.category)?.[lang] || p.category || "Kitob"}
+                            {CATEGORIES.find((c) => c.id === p.category)?.[lang] || p.category || "Mahsulot"}
                           </p>
                           <h3 className="font-bold text-[0.8125rem] text-cocoa-900 line-clamp-2 leading-snug min-h-[34px]">
                             {getProductName(p)}
@@ -1264,7 +1264,7 @@ export default function TaskinKitobApp() {
               <div className="w-10 h-1 bg-cream-300 rounded-full mx-auto -mt-1 mb-1 sm:hidden" />
               <div>
                 <p className="text-[0.6875rem] font-bold text-caramel-600 uppercase tracking-[0.18em] mb-1">
-                  {CATEGORIES.find((c) => c.id === selectedProduct.category)?.[lang] || selectedProduct.category || "Kitob"}
+                  {CATEGORIES.find((c) => c.id === selectedProduct.category)?.[lang] || selectedProduct.category || "Mahsulot"}
                 </p>
                 <h3 className="font-serif text-[1.75rem] font-bold text-cocoa-900 leading-tight">
                   {getProductName(selectedProduct)}
