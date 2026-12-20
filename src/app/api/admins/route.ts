@@ -15,6 +15,7 @@ export async function GET(req: Request) {
   try {
     await ensureSchema();
     const { effectiveUserId } = getRequestUser(req);
+    // Any admin can view stats/muted list; only super admin can manage (enforced in UI + mutations).
     if (!(await isAdmin(effectiveUserId))) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
@@ -61,7 +62,7 @@ export async function POST(req: Request) {
   try {
     await ensureSchema();
     const { effectiveUserId } = getRequestUser(req);
-    if (!(await isAdmin(effectiveUserId))) {
+    if (!(await isSuperAdmin(effectiveUserId))) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
@@ -79,11 +80,6 @@ export async function POST(req: Request) {
 
     if (action !== "add") {
       return NextResponse.json({ error: "Invalid action" }, { status: 400 });
-    }
-
-    // Only the owner (super admin) can add new admins.
-    if (!(await isSuperAdmin(effectiveUserId))) {
-      return NextResponse.json({ error: "Only super admin can add admins" }, { status: 403 });
     }
 
     const target = Number(body.telegramUserId);

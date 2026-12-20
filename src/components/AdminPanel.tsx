@@ -408,13 +408,13 @@ export default function AdminPanel({
       <div className="bg-gradient-to-r from-cocoa-900 to-cocoa-700 text-cream-50 rounded-2xl p-4 shadow-md">
         <h2 className="font-serif text-lg font-bold">{t.adminTitle}</h2>
         <div className="grid grid-cols-5 gap-1 mt-3 bg-white/10 p-1 rounded-xl">
-          {[
+          {([
             { id: "orders", label: t.adminOrders, icon: ClipboardList },
             { id: "products", label: t.adminProducts, icon: BookOpen },
             { id: "analytics", label: t.adminAnalytics, icon: BarChart3 },
-            { id: "admins", label: t.adminAccess, icon: ShieldCheck },
+            { id: "admins" as AdminTab, label: t.adminAccess, icon: ShieldCheck },
             { id: "settings", label: t.adminSettings, icon: Settings },
-          ].map((tab) => {
+          ] as { id: AdminTab; label: string; icon: typeof ClipboardList }[]).map((tab) => {
             const Icon = tab.icon;
             const active = subTab === tab.id;
             return (

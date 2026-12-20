@@ -167,7 +167,7 @@ export async function notifyAdminsNewOrder(order: {
     : `ID: <code>${order.telegram_user_id}</code>`;
 
   const message = [
-    `🔔 <b>DIQQAT! YANGI BUYURTMA #${order.id}</b>`,
+    `📚 <b>YANGI BUYURTMA #${order.id}</b> — TaskinKitob`,
     ``,
     `👤 <b>Mijoz:</b> ${escapeHtml(order.customer_name)} (${usernameLine})`,
     `📞 <b>Telefon:</b> ${escapeHtml(order.phone)}`,
