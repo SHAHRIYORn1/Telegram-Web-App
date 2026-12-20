@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { ensureSchema, getPool } from "@/lib/db";
 import { getRequestUser, sendTelegramMessage } from "@/lib/telegram";
+import { isAdmin as isDbAdmin } from "@/lib/admins";
 
 const VALID_STATUSES = [
   "new",
@@ -22,8 +23,8 @@ export async function PATCH(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { isAdmin } = getRequestUser(req);
-    if (!isAdmin) {
+    const { effectiveUserId } = getRequestUser(req);
+    if (!(await isDbAdmin(effectiveUserId))) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 

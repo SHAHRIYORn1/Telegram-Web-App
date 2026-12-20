@@ -1,23 +1,24 @@
 ﻿import type { Metadata, Viewport } from "next";
-import { Plus_Jakarta_Sans, Playfair_Display } from "next/font/google";
+import { Lora, Manrope } from "next/font/google";
 import Script from "next/script";
 import "./globals.css";
 
-const plusJakarta = Plus_Jakarta_Sans({
-  subsets: ["latin", "cyrillic-ext"],
-  variable: "--font-plus-jakarta",
+const manrope = Manrope({
+  subsets: ["latin", "cyrillic", "cyrillic-ext"],
+  variable: "--font-manrope",
   display: "swap",
 });
 
-const playfair = Playfair_Display({
-  subsets: ["latin", "cyrillic"],
-  variable: "--font-playfair",
+const lora = Lora({
+  subsets: ["latin", "cyrillic", "cyrillic-ext"],
+  variable: "--font-lora",
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "Olaja To'rt Markazi | Shirinliklar",
-  description: "Olaja To'rt Markazi - yangi pishirilgan tortlar va shirinliklar. Telegram Mini App orqali buyurtma bering.",
+  title: "TaskinKitob | Kitoblar do'koni",
+  description:
+    "TaskinKitob — tanlangan kitoblar va tez yetkazib berish. Telegram Mini App orqali qulay buyurtma bering.",
 };
 
 export const viewport: Viewport = {
@@ -26,7 +27,7 @@ export const viewport: Viewport = {
   maximumScale: 1,
   userScalable: false,
   viewportFit: "cover",
-  themeColor: "#FFF9F4",
+  themeColor: "#F7F3EA",
 };
 
 export default function RootLayout({
@@ -35,7 +36,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="uz" className={`${plusJakarta.variable} ${playfair.variable}`}>
+    <html lang="uz" className={`${manrope.variable} ${lora.variable}`}>
       <head>
         <Script
           src="https://telegram.org/js/telegram-web-app.js"

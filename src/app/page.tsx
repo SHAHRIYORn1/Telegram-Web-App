@@ -1,5 +1,5 @@
-import OlajaApp from "@/components/OlajaApp";
+import TaskinKitobApp from "@/components/TaskinKitobApp";
 
 export default function HomePage() {
-  return <OlajaApp />;
+  return <TaskinKitobApp />;
 }

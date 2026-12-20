@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { ensureSchema, getPool } from "@/lib/db";
 import { getRequestUser } from "@/lib/telegram";
+import { isAdmin as isDbAdmin } from "@/lib/admins";
 
 export async function GET() {
   try {
@@ -13,7 +14,7 @@ export async function GET() {
     const map = Object.fromEntries(res.rows.map((r) => [r.key, r.value]));
     return NextResponse.json({
       prepayment_card: map.prepayment_card || "8600 0000 0000 0000",
-      prepayment_holder: map.prepayment_holder || "Olaja To'rt Markazi",
+      prepayment_holder: map.prepayment_holder || "TaskinKitob",
     });
   } catch (err) {
     console.error("GET /api/settings error:", err);
@@ -23,8 +24,8 @@ export async function GET() {
 
 export async function PATCH(req: Request) {
   try {
-    const { isAdmin } = getRequestUser(req);
-    if (!isAdmin) {
+    const { effectiveUserId } = getRequestUser(req);
+    if (!(await isDbAdmin(effectiveUserId))) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 

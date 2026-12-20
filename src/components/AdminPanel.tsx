@@ -3,7 +3,7 @@
 import React, { useEffect, useState, useCallback } from "react";
 import {
   BarChart3,
-  Cake,
+  BookOpen,
   CheckCircle2,
   ClipboardList,
   Plus,
@@ -14,6 +14,9 @@ import {
   AlertCircle,
   Loader2,
   Users,
+  ShieldCheck,
+  UserPlus,
+  Ban,
 } from "lucide-react";
 import {
   AnalyticsData,
@@ -30,9 +33,41 @@ interface AdminPanelProps {
   onProductsChanged: () => void;
   settings: AppSettings;
   onSettingsChanged: (s: AppSettings) => void;
+  isSuperAdmin: boolean;
 }
 
-type AdminTab = "orders" | "products" | "analytics" | "settings";
+type AdminTab = "orders" | "products" | "analytics" | "admins" | "settings";
+
+interface AdminEntry {
+  telegramUserId: number;
+  role: "super" | "sub";
+  addedBy: number | null;
+  createdAt: string;
+  firstName?: string;
+  username?: string;
+}
+
+interface MutedEntry {
+  telegramUserId: number;
+  firstName: string;
+  username: string;
+  reason: string;
+  mutedUntil: string;
+}
+
+interface AdminData {
+  admins: AdminEntry[];
+  mutedUsers: MutedEntry[];
+  isSuperAdmin: boolean;
+  stats: {
+    totalUsers: number;
+    activeToday: number;
+    mutedCount: number;
+    adminsCount: number;
+    totalOrders: number;
+    ordersToday: number;
+  };
+}
 
 function compressImageToDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -76,6 +111,7 @@ export default function AdminPanel({
   onProductsChanged,
   settings,
   onSettingsChanged,
+  isSuperAdmin,
 }: AdminPanelProps) {
   const t = TRANSLATIONS[lang];
   const [subTab, setSubTab] = useState<AdminTab>("orders");
@@ -95,8 +131,8 @@ export default function AdminPanel({
     name_uz_cyrl: "",
     name_ru: "",
     price: "",
-    weight: "1.2 kg",
-    category: "classic",
+    weight: "320 bet",
+    category: "fiction",
     desc_uz: "",
     image_url: "",
     is_featured: false,
@@ -111,6 +147,14 @@ export default function AdminPanel({
   const [cardInput, setCardInput] = useState(settings.prepayment_card);
   const [holderInput, setHolderInput] = useState(settings.prepayment_holder);
   const [savedNotice, setSavedNotice] = useState(false);
+
+  // Admin management state (super admin only for changes)
+  const [adminData, setAdminData] = useState<AdminData | null>(null);
+  const [loadingAdmins, setLoadingAdmins] = useState(false);
+  const [newAdminId, setNewAdminId] = useState("");
+  const [newAdminRole, setNewAdminRole] = useState<"super" | "sub">("sub");
+  const [adminError, setAdminError] = useState("");
+  const [adminBusy, setAdminBusy] = useState(false);
 
   const getProductName = (p: { name_uz: string; name_uz_cyrl: string; name_ru: string }) => {
     if (lang === "ru") return p.name_ru || p.name_uz;
@@ -160,11 +204,89 @@ export default function AdminPanel({
     [headers]
   );
 
+  const fetchAdmins = useCallback(async () => {
+    setLoadingAdmins(true);
+    try {
+      const res = await fetch("/api/admins", { headers });
+      if (res.ok) {
+        setAdminData(await res.json());
+      }
+    } finally {
+      setLoadingAdmins(false);
+    }
+  }, [headers]);
+
   useEffect(() => {
     if (subTab === "orders") fetchOrders();
     if (subTab === "products") fetchProducts();
     if (subTab === "analytics") fetchAnalytics(period);
-  }, [subTab, period, fetchOrders, fetchProducts, fetchAnalytics]);
+    if (subTab === "admins") fetchAdmins();
+  }, [subTab, period, fetchOrders, fetchProducts, fetchAnalytics, fetchAdmins]);
+
+  const handleAddAdmin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAdminError("");
+    const id = Number(newAdminId.trim());
+    if (!Number.isFinite(id) || id <= 0) {
+      setAdminError(t.onlySuper);
+      return;
+    }
+    setAdminBusy(true);
+    try {
+      const res = await fetch("/api/admins", {
+        method: "POST",
+        headers: { ...headers, "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "add", telegramUserId: id, role: newAdminRole }),
+      });
+      if (res.ok) {
+        setNewAdminId("");
+        await fetchAdmins();
+      } else {
+        const data = await res.json().catch(() => ({}));
+        setAdminError(data.error || t.orderError);
+      }
+    } finally {
+      setAdminBusy(false);
+    }
+  };
+
+  const handleRemoveAdmin = async (telegramUserId: number) => {
+    setAdminError("");
+    setAdminBusy(true);
+    try {
+      const res = await fetch("/api/admins", {
+        method: "DELETE",
+        headers: { ...headers, "Content-Type": "application/json" },
+        body: JSON.stringify({ telegramUserId }),
+      });
+      if (res.ok) await fetchAdmins();
+      else {
+        const data = await res.json().catch(() => ({}));
+        setAdminError(data.error || t.orderError);
+      }
+    } finally {
+      setAdminBusy(false);
+    }
+  };
+
+  const handleUnmute = async (telegramUserId: number) => {
+    setAdminError("");
+    setAdminBusy(true);
+    try {
+      const res = await fetch("/api/admins", {
+        method: "POST",
+        headers: { ...headers, "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "unmute", telegramUserId }),
+      });
+      if (res.ok) await fetchAdmins();
+      else {
+        const data = await res.json().catch(() => ({}));
+        setAdminError(data.error || t.orderError);
+      }
+    } finally {
+      setAdminBusy(false);
+    }
+  };
 
   const updateOrderStatus = async (orderId: number, status: OrderStatus) => {
     const res = await fetch(`/api/orders/${orderId}`, {
@@ -205,8 +327,8 @@ export default function AdminPanel({
           name_uz_cyrl: "",
           name_ru: "",
           price: "",
-          weight: "1.2 kg",
-          category: "classic",
+          weight: "320 bet",
+          category: "fiction",
           desc_uz: "",
           image_url: "",
           is_featured: false,
@@ -257,6 +379,7 @@ export default function AdminPanel({
         prepayment_holder: holderInput,
       }),
     });
+    void res;
     if (res.ok) {
       onSettingsChanged({
         prepayment_card: cardInput,
@@ -284,11 +407,12 @@ export default function AdminPanel({
     <div className="space-y-4 pb-24">
       <div className="bg-gradient-to-r from-cocoa-900 to-cocoa-700 text-cream-50 rounded-2xl p-4 shadow-md">
         <h2 className="font-serif text-lg font-bold">{t.adminTitle}</h2>
-        <div className="grid grid-cols-4 gap-1.5 mt-3 bg-white/10 p-1 rounded-xl">
+        <div className="grid grid-cols-5 gap-1 mt-3 bg-white/10 p-1 rounded-xl">
           {[
             { id: "orders", label: t.adminOrders, icon: ClipboardList },
-            { id: "products", label: t.adminProducts, icon: Cake },
+            { id: "products", label: t.adminProducts, icon: BookOpen },
             { id: "analytics", label: t.adminAnalytics, icon: BarChart3 },
+            { id: "admins", label: t.adminAccess, icon: ShieldCheck },
             { id: "settings", label: t.adminSettings, icon: Settings },
           ].map((tab) => {
             const Icon = tab.icon;
@@ -297,7 +421,7 @@ export default function AdminPanel({
               <button
                 key={tab.id}
                 onClick={() => setSubTab(tab.id as AdminTab)}
-                className={`flex flex-col items-center justify-center py-2 px-1 rounded-lg text-[11px] font-medium transition ${
+                className={`flex flex-col items-center justify-center py-2 px-0.5 rounded-lg text-[9.5px] font-medium transition ${
                   active
                     ? "bg-cream-50 text-cocoa-900 shadow-sm"
                     : "text-cream-100/80 hover:bg-white/10"
@@ -794,6 +918,165 @@ export default function AdminPanel({
               </div>
             </>
           )}
+        </div>
+      )}
+
+      {/* ADMINS SUB-TAB */}
+      {subTab === "admins" && (
+        <div className="space-y-4">
+          {loadingAdmins && !adminData ? (
+            <div className="flex justify-center py-10">
+              <Loader2 className="w-6 h-6 animate-spin text-caramel-500" />
+            </div>
+          ) : adminData ? (
+            <>
+              {adminError && (
+                <div className="bg-rose-50 text-rose-700 text-[12px] font-medium px-4 py-3 rounded-xl border border-rose-100">
+                  {adminError}
+                </div>
+              )}
+
+              <div className="bg-white rounded-2xl p-4 border border-cream-200 shadow-sm space-y-3">
+                <div className="flex items-center gap-2 font-bold text-sm text-cocoa-900">
+                  <Users className="w-4 h-4 text-caramel-600" />
+                  {t.statsTitle}
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="rounded-xl bg-cream-50 border border-cream-200 p-2.5 text-center">
+                    <div className="text-[10px] text-cocoa-700/70">{t.totalUsers}</div>
+                    <div className="text-lg font-extrabold text-cocoa-900">{adminData.stats.totalUsers}</div>
+                  </div>
+                  <div className="rounded-xl bg-cream-50 border border-cream-200 p-2.5 text-center">
+                    <div className="text-[10px] text-cocoa-700/70">{t.activeToday}</div>
+                    <div className="text-lg font-extrabold text-blue-600">{adminData.stats.activeToday}</div>
+                  </div>
+                  <div className="rounded-xl bg-cream-50 border border-cream-200 p-2.5 text-center">
+                    <div className="text-[10px] text-cocoa-700/70">{t.mutedCount}</div>
+                    <div className="text-lg font-extrabold text-rose-600">{adminData.stats.mutedCount}</div>
+                  </div>
+                  <div className="rounded-xl bg-cream-50 border border-cream-200 p-2.5 text-center">
+                    <div className="text-[10px] text-cocoa-700/70">{t.adminsCount}</div>
+                    <div className="text-lg font-extrabold text-emerald-600">{adminData.stats.adminsCount}</div>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between text-[11px] text-cocoa-700/70 pt-1 border-t border-cream-200">
+                  <span>{t.adminOrders}</span>
+                  <span className="font-bold text-cocoa-900">
+                    {adminData.stats.totalOrders} ({t.newToday}: {adminData.stats.ordersToday})
+                  </span>
+                </div>
+              </div>
+
+              {isSuperAdmin && adminData.isSuperAdmin && (
+                <form onSubmit={handleAddAdmin} className="bg-white rounded-2xl p-4 border border-cream-200 shadow-sm space-y-3">
+                  <div className="flex items-center gap-2 font-bold text-sm text-cocoa-900">
+                    <UserPlus className="w-4 h-4 text-caramel-600" />
+                    {t.addAdmin}
+                  </div>
+                  <div className="grid grid-cols-[1fr_auto] gap-2">
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      placeholder={t.telegramId}
+                      value={newAdminId}
+                      onChange={(e) => setNewAdminId(e.target.value.replace(/\D/g, ""))}
+                      className="w-full px-3 py-2.5 rounded-xl border border-cream-200 text-sm focus:outline-none focus:border-caramel-500"
+                    />
+                    <select
+                      value={newAdminRole}
+                      onChange={(e) => setNewAdminRole(e.target.value === "super" ? "super" : "sub")}
+                      className="px-2 py-2.5 rounded-xl border border-cream-200 text-xs font-semibold bg-white text-cocoa-900"
+                    >
+                      <option value="sub">{t.roleSub}</option>
+                      <option value="super">{t.roleSuper}</option>
+                    </select>
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={adminBusy || !newAdminId}
+                    className="w-full py-2.5 rounded-xl bg-cocoa-900 text-cream-50 font-semibold text-sm flex items-center justify-center gap-1.5 disabled:opacity-60"
+                  >
+                    {adminBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
+                    {t.add}
+                  </button>
+                </form>
+              )}
+
+              <div className="bg-white rounded-2xl p-4 border border-cream-200 shadow-sm space-y-2">
+                <div className="flex items-center gap-2 font-bold text-sm text-cocoa-900 mb-1">
+                  <ShieldCheck className="w-4 h-4 text-caramel-600" />
+                  {t.adminList}
+                </div>
+                {adminData.admins.length === 0 ? (
+                  <p className="text-xs text-cocoa-700/60 py-2">{t.noAdmins}</p>
+                ) : (
+                  adminData.admins.map((a) => (
+                    <div key={a.telegramUserId} className="flex items-center gap-2 bg-cream-50 border border-cream-200 rounded-xl px-3 py-2">
+                      <div className="min-w-0 flex-1">
+                        <div className="text-xs font-bold text-cocoa-900 truncate">
+                          {a.firstName || a.username || t.telegramId}
+                        </div>
+                        <div className="text-[10px] text-cocoa-700/60 truncate">
+                          ID: {a.telegramUserId}
+                        </div>
+                      </div>
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                        a.role === "super" ? "bg-caramel-400/20 text-caramel-600" : "bg-emerald-100 text-emerald-700"
+                      }`}>
+                        {a.role === "super" ? t.roleSuper : t.roleSub}
+                      </span>
+                      {isSuperAdmin && adminData.isSuperAdmin && a.role !== "super" && (
+                        <button
+                          onClick={() => handleRemoveAdmin(a.telegramUserId)}
+                          disabled={adminBusy}
+                          className="p-1.5 rounded-lg text-rose-600 bg-rose-50 active:scale-95 disabled:opacity-50"
+                          title={t.remove}
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  ))
+                )}
+              </div>
+
+              <div className="bg-white rounded-2xl p-4 border border-cream-200 shadow-sm space-y-2">
+                <div className="flex items-center gap-2 font-bold text-sm text-cocoa-900 mb-1">
+                  <Ban className="w-4 h-4 text-rose-500" />
+                  {t.mutedUsersTitle}
+                </div>
+                {adminData.mutedUsers.length === 0 ? (
+                  <p className="text-xs text-cocoa-700/60 py-2">{t.noMutedUsers}</p>
+                ) : (
+                  adminData.mutedUsers.map((m) => (
+                    <div key={m.telegramUserId} className="bg-rose-50/60 border border-rose-100 rounded-xl px-3 py-2 space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="text-xs font-bold text-cocoa-900 truncate">
+                            {m.firstName || m.username || t.telegramId}
+                          </div>
+                          <div className="text-[10px] text-cocoa-700/60">ID: {m.telegramUserId}</div>
+                        </div>
+                        <button
+                          onClick={() => handleUnmute(m.telegramUserId)}
+                          disabled={adminBusy}
+                          className="px-2.5 py-1.5 rounded-lg bg-cocoa-900 text-cream-50 text-[10px] font-bold active:scale-95 disabled:opacity-50"
+                        >
+                          {t.unmute}
+                        </button>
+                      </div>
+                      <div className="text-[10px] text-cocoa-700/75">
+                        {t.muteReason}: <span className="font-semibold">{m.reason || "-"}</span>
+                      </div>
+                      <div className="text-[10px] text-cocoa-700/75">
+                        {t.mutedUntil}: <span className="font-semibold">{new Date(m.mutedUntil).toLocaleString()}</span>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </>
+          ) : null}
         </div>
       )}
 

@@ -1,45 +1,53 @@
 import { NextResponse } from "next/server";
 import { ensureSchema, getPool } from "@/lib/db";
+import { containsBadWord } from "@/lib/badWords";
+import { getMuteInfo, muteUser } from "@/lib/moderation";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 type Lang = "uz" | "uz_cyrl" | "ru";
 
-const APP_URL = process.env.APP_URL || "https://olaja-tort-miniapp.vercel.app";
+const APP_URL = process.env.APP_URL || "https://taskinkitob.vercel.app";
 const RAW_BASE = process.env.NEXT_PUBLIC_APP_URL || APP_URL;
-const LOGO_URL = `${APP_URL}/logo.jpg`;
+const LOGO_URL = `${APP_URL}/taskinkitob-logo.png`;
 
 const I18N: Record<Lang, any> = {
   uz: {
     chooseLang: "Tilni tanlang / Выберите язык / Тилни танланг:",
     hello: "Assalomu alaykum, {name}! 👋",
     welcome:
-      "🍰 <b>Olaja To'rt Markazi</b>ga xush kelibsiz!\n\nBu yerda siz yangi pishirilgan, mazali tortlarni ko'rishingiz va bir necha bosishda buyurtma berishingiz mumkin.\n\nQuyidagi tugmani bosib mini ilovani oching 👇",
-    openApp: "🍰 Mini ilovani ochish",
+      "📚 <b>TaskinKitob</b>ga xush kelibsiz!\n\nBu yerda siz tanlangan kitoblarni ko'rishingiz va bir necha bosishda buyurtma berishingiz mumkin.\n\nQuyidagi tugmani bosib mini ilovani oching 👇",
+    openApp: "📚 Mini ilovani ochish",
     changeLang: "🌐 Tilni o'zgartirish",
     langHint: "Tilni o'zgartirish uchun /lang yuboring.",
     langSet: "Til tanlandi: O'zbekcha ✅",
+    muted: "❌ Siz o'zaro muomaladagi qoidabuzarlik tufayli botdan 5 kunga cheklangindi. Cheklov tugagandan so'ng yana /start bosing.",
+    badWordHit: "❌ Iltimos, odobli so'zlar bilan yozing. Bu xabar qoidabuzarlik sifatida qayd etildi.",
   },
   uz_cyrl: {
     chooseLang: "Тилни танланг / Tilni tanlang / Выберите язык:",
     hello: "Ассалому алайкум, {name}! 👋",
     welcome:
-      "🍰 <b>Олажа Тўрт Маркази</b>га хуш келибсиз!\n\nБу ерда сиз янги пиширилган, мазали тортларни кўришингиз ва бир неча босишда буюртма беришингиз мумкин.\n\nҚуйидаги тугмани босиб мини иловани очинг 👇",
-    openApp: "🍰 Мини иловани очиш",
+      "📚 <b>TaskinKitob</b>га хуш келибсиз!\n\nБу ерда сиз танланган китобларни кўришингиз ва бир неча босишда буюртма беришингиз мумкин.\n\nҚуйидаги тугмани босиб мини иловани очинг 👇",
+    openApp: "📚 Мини иловани очиш",
     changeLang: "🌐 Тилни ўзгартириш",
     langHint: "Тилни ўзгартириш учун /lang юборинг.",
     langSet: "Тил танланди: Ўзбекча (кирill) ✅",
+    muted: "❌ Қоидабузарлик сабабли сиз ботдан 5 кунга чекландингиз. Чеклав охирида яна /start босинг.",
+    badWordHit: "❌ Илтимос, одобли сўзлар билан ёзинг. Бу хабар қоидабузарлик сифатида қайд этилди.",
   },
   ru: {
     chooseLang: "Выберите язык / Tilni tanlang / Тилни танланг:",
     hello: "Здравствуйте, {name}! 👋",
     welcome:
-      "🍰 Добро пожаловать в <b>Olaja Tort Markazi</b>!\n\nЗдесь вы можете посмотреть свежие вкусные торты и оформить заказ в несколько кликов.\n\nНажмите кнопку ниже, чтобы открыть мини-приложение 👇",
-    openApp: "🍰 Открыть мини-приложение",
+      "📚 Добро пожаловать в <b>TaskinKitob</b>!\n\nЗдесь вы можете посмотреть избранные книги и оформить заказ в несколько кликов.\n\nНажмите кнопку ниже, чтобы открыть мини-приложение 👇",
+    openApp: "📚 Открыть мини-приложение",
     changeLang: "🌐 Изменить язык",
     langHint: "Чтобы сменить язык, отправьте /lang.",
     langSet: "Язык выбран: Русский ✅",
+    muted: "❌ Вы временно заблокированы в боте на 5 дней за нарушение правил. После окончания срока нажмите /start.",
+    badWordHit: "❌ Пожалуйста, используйте вежливые слова. Это сообщение зафиксировано как нарушение.",
   },
 };
 
@@ -138,8 +146,16 @@ function escapeHtml(str: string) {
   return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
+async function sendMutedNotice(chatId: number, lang: Lang) {
+  await tg("sendMessage", {
+    chat_id: chatId,
+    text: getText(lang).muted,
+    parse_mode: "HTML",
+  });
+}
+
 async function askLanguage(chatId: number) {
-  const caption = "🍰 <b>Olaja To'rt Markazi</b>\n\n🇺🇿🇷🇺\n<b>Tilni tanlang / Выберите язык / Тилни танланг</b>";
+  const caption = "📚 <b>TaskinKitob</b>\n\n🇺🇿🇷🇺\n<b>Tilni tanlang / Выберите язык / Тилни танланг</b>";
   const photoRes = await tg("sendPhoto", {
     chat_id: chatId,
     photo: LOGO_URL,
@@ -178,6 +194,16 @@ export async function POST(req: Request) {
       const telegramId = Number(from.id);
       const firstName = String(from.first_name || "");
       const username = String(from.username || "");
+
+      const mute = await getMuteInfo(telegramId);
+      if (mute.muted) {
+        const lang = (await getUserLang(telegramId)) || "uz";
+        await tg("answerCallbackQuery", {
+          callback_query_id: cq.id,
+          text: getText(lang).muted,
+        });
+        return NextResponse.json({ ok: true });
+      }
 
       if (data.startsWith("lang:") && chatId) {
         const value = data.split(":")[1];
@@ -222,6 +248,26 @@ export async function POST(req: Request) {
 
     await upsertUser(telegramId, firstName, username);
 
+    // Profanity in any bot message = automatic 5-day mute.
+    const bad = containsBadWord(text);
+    if (bad) {
+      await muteUser(telegramId, `bot message: ${bad}`);
+      const lang = (await getUserLang(telegramId)) || "uz";
+      await tg("sendMessage", {
+        chat_id: chatId,
+        text: `${getText(lang).badWordHit}\n\n${getText(lang).muted}`,
+        parse_mode: "HTML",
+      });
+      return NextResponse.json({ ok: true });
+    }
+
+    const mute = await getMuteInfo(telegramId);
+    if (mute.muted) {
+      const lang = (await getUserLang(telegramId)) || "uz";
+      await sendMutedNotice(chatId, lang);
+      return NextResponse.json({ ok: true });
+    }
+
     if (text.startsWith("/start")) {
       const lang = await getUserLang(telegramId);
       if (!lang) {
@@ -256,5 +302,5 @@ export async function POST(req: Request) {
 }
 
 export async function GET() {
-  return NextResponse.json({ ok: true, webhook: "olaja-tort-miniapp" });
+  return NextResponse.json({ ok: true, webhook: "taskinkitob" });
 }

@@ -3,14 +3,14 @@
 @tailwind utilities;
 
 :root {
-  --bg-cream: #fff9f4;
-  --bg-warm: #fff3ea;
-  --text-cocoa: #251312;
-  --text-muted: #6d4f4a;
-  --caramel: #d9a86a;
-  --berry: #c14d67;
-  --card: #ffffff;
-  --border: #f0e2d6;
+  --bg-cream: #f7f3ea;
+  --bg-warm: #f1eadb;
+  --text-cocoa: #10261b;
+  --text-muted: #5c6b60;
+  --caramel: #b58f4a;
+  --berry: #9a5841;
+  --card: #fffdf8;
+  --border: #e5dcc9;
 }
 
 html,
@@ -24,9 +24,9 @@ body {
 
 body {
   background-image:
-    radial-gradient(900px 500px at 100% -10%, rgba(217, 168, 106, 0.18), transparent 60%),
-    radial-gradient(700px 420px at -10% 20%, rgba(193, 77, 103, 0.10), transparent 60%),
-    linear-gradient(180deg, #fffaf6 0%, #fff6ef 100%);
+    radial-gradient(900px 500px at 100% -10%, rgba(181, 143, 74, 0.16), transparent 60%),
+    radial-gradient(700px 420px at -10% 20%, rgba(32, 57, 44, 0.08), transparent 60%),
+    linear-gradient(180deg, #faf7ef 0%, #f4efe3 100%);
   min-height: 100dvh;
 }
 
@@ -45,14 +45,14 @@ body {
 
 /* Premium glass card */
 .glass {
-  background: rgba(255, 255, 255, 0.78);
+  background: rgba(255, 253, 248, 0.82);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
 }
 
 /* Skeleton shimmer */
 .skeleton {
-  background: linear-gradient(90deg, #f5e9de 25%, #fff7f1 37%, #f5e9de 63%);
+  background: linear-gradient(90deg, #ece3d2 25%, #faf7ef 37%, #ece3d2 63%);
   background-size: 400% 100%;
   animation: shimmer 1.4s ease-in-out infinite;
 }
@@ -62,14 +62,14 @@ body {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(to top, rgba(37, 19, 18, 0.35) 0%, rgba(37, 19, 18, 0.0) 55%);
+  background: linear-gradient(to top, rgba(16, 38, 27, 0.38) 0%, rgba(16, 38, 27, 0.0) 55%);
   pointer-events: none;
 }
 
 /* Focus ring */
 input:focus, textarea:focus, select:focus, button:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 3px rgba(217, 168, 106, 0.25);
+  box-shadow: 0 0 0 3px rgba(181, 143, 74, 0.25);
 }
 
 /* Hide number arrows */

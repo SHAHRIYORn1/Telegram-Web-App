@@ -1,11 +1,12 @@
 ﻿import { NextResponse } from "next/server";
 import { ensureSchema, getPool } from "@/lib/db";
 import { getRequestUser } from "@/lib/telegram";
+import { isAdmin as isDbAdmin } from "@/lib/admins";
 
 export async function GET(req: Request) {
   try {
-    const { isAdmin } = getRequestUser(req);
-    if (!isAdmin) {
+    const { effectiveUserId } = getRequestUser(req);
+    if (!(await isDbAdmin(effectiveUserId))) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 

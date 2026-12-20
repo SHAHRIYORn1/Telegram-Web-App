@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import { ensureSchema, getPool } from "./db";
 
 export interface TelegramUser {
   id: number;
@@ -85,13 +86,18 @@ export function getRequestUser(req: Request): {
     };
   }
 
-  // Browser preview fallback (never grants admin)
+  // Browser preview fallback (never grants admin).
+  // Negative IDs keep guests in a separate namespace so they can never collide
+  // with a real Telegram user ID or any admin record.
   const guestHeader = req.headers.get("x-guest-id");
   const guestId = guestHeader ? Number(guestHeader) : 0;
   return {
     user: null,
     isAdmin: false,
-    effectiveUserId: Number.isFinite(guestId) && guestId > 0 ? guestId : 999000111,
+    effectiveUserId:
+      Number.isFinite(guestId) && guestId > 0
+        ? -Math.abs(Math.trunc(guestId))
+        : -999000111,
   };
 }
 
@@ -130,7 +136,16 @@ export async function notifyAdminsNewOrder(order: {
   total_amount: number;
   items: { product_name: string; quantity: number; unit_price: number }[];
 }): Promise<void> {
-  const adminIds = getAdminIds();
+  let adminIds = getAdminIds();
+  try {
+    await ensureSchema();
+    const r = await getPool().query<{ telegram_user_id: string }>(
+      `SELECT telegram_user_id FROM admins`
+    );
+    adminIds = Array.from(
+      new Set([...adminIds, ...r.rows.map((x) => Number(x.telegram_user_id))])
+    ).filter((n) => Number.isFinite(n) && n > 0);
+  } catch {}
   if (adminIds.length === 0) return;
 
   const paymentLabel =

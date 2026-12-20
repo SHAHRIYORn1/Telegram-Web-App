@@ -1,21 +1,29 @@
 import { NextResponse } from "next/server";
 import { ensureSchema, getPool } from "@/lib/db";
 import { getRequestUser, notifyAdminsNewOrder } from "@/lib/telegram";
+import { containsBadWord } from "@/lib/badWords";
+import {
+  DAILY_CAKE_LIMIT,
+  getCakesUsedToday,
+  getMuteInfo,
+  muteUser,
+} from "@/lib/moderation";
+import { isAdmin as isDbAdmin } from "@/lib/admins";
 
 export async function GET(req: Request) {
   try {
     await ensureSchema();
-    const { isAdmin, effectiveUserId } = getRequestUser(req);
+    const { effectiveUserId } = getRequestUser(req);
     const url = new URL(req.url);
     const scopeAdmin = url.searchParams.get("scope") === "admin";
 
-    if (scopeAdmin && !isAdmin) {
+    if (scopeAdmin && !(await isDbAdmin(effectiveUserId))) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
     const pool = getPool();
     const ordersRes =
-      scopeAdmin && isAdmin
+      scopeAdmin && (await isDbAdmin(effectiveUserId))
         ? await pool.query(`SELECT * FROM orders ORDER BY id DESC LIMIT 100`)
         : await pool.query(
             `SELECT * FROM orders WHERE telegram_user_id = $1 ORDER BY id DESC LIMIT 50`,
@@ -59,6 +67,20 @@ export async function POST(req: Request) {
   try {
     await ensureSchema();
     const { user, effectiveUserId } = getRequestUser(req);
+
+    // Only a verified Telegram WebApp user can place an order. Guest IDs cannot bypass limits.
+    if (!user) {
+      return NextResponse.json({ code: "auth_required", error: "Telegram verification required" }, { status: 403 });
+    }
+
+    const mute = await getMuteInfo(effectiveUserId);
+    if (mute.muted) {
+      return NextResponse.json(
+        { code: "muted", error: "User muted", mutedUntil: mute.mutedUntil },
+        { status: 403 }
+      );
+    }
+
     const body = await req.json();
 
     const customerName = String(body.customer_name || "").trim();
@@ -71,6 +93,16 @@ export async function POST(req: Request) {
 
     if (!customerName || !phone || !address || items.length === 0) {
       return NextResponse.json({ error: "Missing required order fields" }, { status: 400 });
+    }
+
+    // Profanity filter: one hit = automatic 5-day bot mute.
+    const bad = containsBadWord(customerName, address, comment);
+    if (bad) {
+      const info = await muteUser(effectiveUserId, `order text: ${bad}`);
+      return NextResponse.json(
+        { code: "bad_words", error: "Inappropriate language", mutedUntil: info.mutedUntil },
+        { status: 403 }
+      );
     }
 
     // Look up authoritative product prices from DB
@@ -111,6 +143,22 @@ export async function POST(req: Request) {
 
     if (resolvedItems.length === 0) {
       return NextResponse.json({ error: "No valid items in order" }, { status: 400 });
+    }
+
+    // Max 3 cakes per verified user per calendar day.
+    const requestedQty = resolvedItems.reduce((sum, i) => sum + i.quantity, 0);
+    const usedToday = await getCakesUsedToday(effectiveUserId);
+    if (usedToday + requestedQty > DAILY_CAKE_LIMIT) {
+      return NextResponse.json(
+        {
+          code: "order_limit",
+          error: "Daily cake limit reached",
+          limit: DAILY_CAKE_LIMIT,
+          used: usedToday,
+          remaining: Math.max(0, DAILY_CAKE_LIMIT - usedToday),
+        },
+        { status: 429 }
+      );
     }
 
     await client.query("BEGIN");

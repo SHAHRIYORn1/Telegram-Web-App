@@ -1,14 +1,14 @@
 import { NextResponse } from "next/server";
 import { ensureSchema, getPool } from "@/lib/db";
 import { getRequestUser } from "@/lib/telegram";
+import { isAdmin as isDbAdmin } from "@/lib/admins";
 
 export async function GET(req: Request) {
   try {
     await ensureSchema();
     const pool = getPool();
-    const { isAdmin } = getRequestUser(req);
     const url = new URL(req.url);
-    const includeAll = url.searchParams.get("all") === "1" && isAdmin;
+    const includeAll = url.searchParams.get("all") === "1" && (await isDbAdmin(getRequestUser(req).effectiveUserId));
 
     const result = await pool.query(
       includeAll
@@ -25,8 +25,8 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   try {
-    const { isAdmin } = getRequestUser(req);
-    if (!isAdmin) {
+    const { effectiveUserId } = getRequestUser(req);
+    if (!(await isDbAdmin(effectiveUserId))) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 

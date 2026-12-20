@@ -10,7 +10,7 @@ import {
   Minus,
   ClipboardList,
   ShieldCheck,
-  CakeSlice,
+  BookOpen,
   Check,
   Copy,
   X,
@@ -26,6 +26,7 @@ import {
   ChevronRight,
   Clock,
   Truck,
+  AlertCircle,
 } from "lucide-react";
 import { AppSettings, Order, Product } from "@/types";
 import { CATEGORIES, LANG_LABELS, Lang, TRANSLATIONS } from "@/lib/i18n";
@@ -63,7 +64,16 @@ interface CartItem {
   quantity: number;
 }
 
-export default function OlajaApp() {
+function formatDateSafe(value?: string | null): string {
+  if (!value) return "";
+  try {
+    return new Date(value).toLocaleString();
+  } catch {
+    return value;
+  }
+}
+
+export default function TaskinKitobApp() {
   const [lang, setLang] = useState<Lang>("uz");
   const t = TRANSLATIONS[lang];
 
@@ -71,6 +81,10 @@ export default function OlajaApp() {
   const [initData, setInitData] = useState<string>("");
   const [guestId, setGuestId] = useState<string>("");
   const [isAdmin, setIsAdmin] = useState<boolean>(false);
+  const [isSuperAdmin, setIsSuperAdmin] = useState<boolean>(false);
+  const [muted, setMuted] = useState(false);
+  const [mutedUntil, setMutedUntil] = useState<string | null>(null);
+  const [cakeLimit, setCakeLimit] = useState({ max: 3, used: 0, remaining: 3 });
 
   const [products, setProducts] = useState<Product[]>([]);
   const [loadingProducts, setLoadingProducts] = useState<boolean>(true);
@@ -79,7 +93,7 @@ export default function OlajaApp() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [settings, setSettings] = useState<AppSettings>({
     prepayment_card: "8600 0000 0000 0000",
-    prepayment_holder: "Olaja To'rt Markazi",
+    prepayment_holder: "TaskinKitob",
   });
 
   // Welcome screen
@@ -109,22 +123,22 @@ export default function OlajaApp() {
 
   // Initialize Telegram WebApp & persisted local preferences
   useEffect(() => {
-    const savedLang = localStorage.getItem("olaja_lang") as Lang | null;
+    const savedLang = localStorage.getItem("taskinkitob_lang") as Lang | null;
     if (savedLang && ["uz", "uz_cyrl", "ru"].includes(savedLang)) {
       setLang(savedLang);
     }
 
-    const seenWelcome = sessionStorage.getItem("olaja_welcome_seen");
+    const seenWelcome = sessionStorage.getItem("taskinkitob_welcome_seen");
     if (seenWelcome) setShowWelcome(false);
 
-    let gId = localStorage.getItem("olaja_guest_id");
+    let gId = localStorage.getItem("taskinkitob_guest_id");
     if (!gId) {
       gId = String(Math.floor(100000000 + Math.random() * 899999999));
-      localStorage.setItem("olaja_guest_id", gId);
+      localStorage.setItem("taskinkitob_guest_id", gId);
     }
     setGuestId(gId);
 
-    const savedCart = localStorage.getItem("olaja_cart");
+    const savedCart = localStorage.getItem("taskinkitob_cart");
     if (savedCart) {
       try {
         setCart(JSON.parse(savedCart));
@@ -156,11 +170,11 @@ export default function OlajaApp() {
   }, []);
 
   useEffect(() => {
-    localStorage.setItem("olaja_lang", lang);
+    localStorage.setItem("taskinkitob_lang", lang);
   }, [lang]);
 
   useEffect(() => {
-    localStorage.setItem("olaja_cart", JSON.stringify(cart));
+    localStorage.setItem("taskinkitob_cart", JSON.stringify(cart));
   }, [cart]);
 
   const authHeaders = useMemo(() => {
@@ -194,6 +208,10 @@ export default function OlajaApp() {
       if (meRes.ok) {
         const me = await meRes.json();
         setIsAdmin(Boolean(me.isAdmin));
+        setIsSuperAdmin(Boolean(me.isSuperAdmin));
+        setMuted(Boolean(me.muted));
+        setMutedUntil(me.mutedUntil || null);
+        if (me.cakeLimit) setCakeLimit(me.cakeLimit);
       }
       if (favRes.ok) {
         const fav = await favRes.json();
@@ -391,12 +409,41 @@ export default function OlajaApp() {
 
       if (res.ok) {
         window.Telegram?.WebApp?.HapticFeedback?.notificationOccurred?.("success");
+        const orderedQty = cart.reduce((sum, i) => sum + i.quantity, 0);
+        setCakeLimit((prev) => ({
+          ...prev,
+          used: prev.used + orderedQty,
+          remaining: Math.max(0, prev.remaining - orderedQty),
+        }));
         setCart([]);
         setComment("");
         setOrderSuccess(true);
         await loadOrders();
       } else {
-        setCheckoutError("Xatolik yuz berdi. Qayta urinib ko'ring.");
+        let data: any = {};
+        try {
+          data = await res.json();
+        } catch {}
+        if (data.code === "auth_required") {
+          setCheckoutError(t.authRequired);
+        } else if (data.code === "muted") {
+          setMuted(true);
+          setMutedUntil(data.mutedUntil || null);
+          setCheckoutError(t.mutedBanner.replace("{date}", formatDateSafe(data.mutedUntil)));
+        } else if (data.code === "bad_words") {
+          setMuted(true);
+          setMutedUntil(data.mutedUntil || null);
+          setCheckoutError(`${t.badWordsError} ${t.mutedBanner.replace("{date}", formatDateSafe(data.mutedUntil))}`);
+        } else if (data.code === "order_limit") {
+          setCakeLimit({
+            max: Number(data.limit) || 3,
+            used: Number(data.used) || 0,
+            remaining: Number(data.remaining) || 0,
+          });
+          setCheckoutError(t.limitReached.replace("{max}", String(data.limit || 3)));
+        } else {
+          setCheckoutError(t.orderError);
+        }
       }
     } finally {
       setSubmittingOrder(false);
@@ -410,7 +457,7 @@ export default function OlajaApp() {
   };
 
   const dismissWelcome = () => {
-    sessionStorage.setItem("olaja_welcome_seen", "1");
+    sessionStorage.setItem("taskinkitob_welcome_seen", "1");
     setShowWelcome(false);
     haptic("light");
   };
@@ -423,7 +470,7 @@ export default function OlajaApp() {
       { label: string; bg: string; text: string; dot: string; icon: React.ReactNode }
     > = {
       new: { label: t.status_new, bg: "bg-amber-50", text: "text-amber-700", dot: "bg-amber-400", icon: <Clock className="w-3.5 h-3.5" /> },
-      preparing: { label: t.status_preparing, bg: "bg-blue-50", text: "text-blue-700", dot: "bg-blue-400", icon: <CakeSlice className="w-3.5 h-3.5" /> },
+      preparing: { label: t.status_preparing, bg: "bg-blue-50", text: "text-blue-700", dot: "bg-blue-400", icon: <BookOpen className="w-3.5 h-3.5" /> },
       delivering: { label: t.status_delivering, bg: "bg-purple-50", text: "text-purple-700", dot: "bg-purple-400", icon: <Truck className="w-3.5 h-3.5" /> },
       delivered: { label: t.status_delivered, bg: "bg-emerald-50", text: "text-emerald-700", dot: "bg-emerald-400", icon: <CheckCircle2 className="w-3.5 h-3.5" /> },
       cancelled: { label: t.status_cancelled, bg: "bg-rose-50", text: "text-rose-700", dot: "bg-rose-400", icon: <X className="w-3.5 h-3.5" /> },
@@ -436,8 +483,8 @@ export default function OlajaApp() {
       {/* WELCOME / START OVERLAY */}
       {showWelcome && (
         <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center">
-          <div className="absolute inset-0 bg-[#2a1614]/55 backdrop-blur-[6px]" onClick={dismissWelcome} />
-          <div className="relative w-full max-w-md mx-auto bg-[#FFF9F4] rounded-t-[2rem] sm:rounded-[2rem] px-6 pt-6 pb-8 shadow-2xl animate-fade-up">
+          <div className="absolute inset-0 bg-[#10261b]/55 backdrop-blur-[6px]" onClick={dismissWelcome} />
+          <div className="relative w-full max-w-md mx-auto bg-[#FBF8F1] rounded-t-[2rem] sm:rounded-[2rem] px-6 pt-6 pb-8 shadow-2xl animate-fade-up">
             <div className="w-12 h-1.5 bg-cream-300 rounded-full mx-auto mb-5 sm:hidden" />
             <div className="flex flex-col items-center text-center">
               <div className="relative mb-4">
@@ -445,8 +492,8 @@ export default function OlajaApp() {
                 <div className="relative w-28 h-28 rounded-full p-1 bg-gradient-to-br from-caramel-300 via-cream-100 to-berry-400 shadow-glow">
                   <div className="w-full h-full rounded-full overflow-hidden bg-cream-100 ring-4 ring-white">
                     <Image
-                      src="/logo.jpg"
-                      alt="Olaja To'rt Markazi"
+                      src="/taskinkitob-logo.png"
+                      alt="TaskinKitob"
                       width={112}
                       height={112}
                       className="w-full h-full object-cover"
@@ -472,7 +519,7 @@ export default function OlajaApp() {
               <div className="grid grid-cols-3 gap-3 w-full mb-6">
                 <div className="bg-white rounded-2xl p-3 border border-cream-200/80 shadow-sm">
                   <div className="w-8 h-8 rounded-xl bg-berry-50 text-berry-500 flex items-center justify-center mx-auto mb-1.5">
-                    <CakeSlice className="w-4 h-4" />
+                    <BookOpen className="w-4 h-4" />
                   </div>
                   <p className="text-[10px] font-semibold text-cocoa-800 leading-tight">{t.featFresh}</p>
                 </div>
@@ -508,7 +555,7 @@ export default function OlajaApp() {
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <div className="relative w-11 h-11 rounded-2xl overflow-hidden shadow-card ring-2 ring-white flex-shrink-0">
-              <Image src="/logo.jpg" alt="Olaja" width={44} height={44} className="w-full h-full object-cover" priority />
+              <Image src="/taskinkitob-logo.png" alt="TaskinKitob" width={44} height={44} className="w-full h-full object-cover" priority />
             </div>
             <div className="min-w-0">
               <h1 className="font-serif font-bold text-[17px] leading-tight text-cocoa-900 truncate">
@@ -541,12 +588,21 @@ export default function OlajaApp() {
 
       {/* Main Content */}
       <main className="flex-1 px-4 pt-4 pb-28">
+        {muted && (
+          <div className="mb-3 flex items-start gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-rose-700">
+            <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
+            <span className="text-[12px] font-semibold leading-relaxed">
+              {t.mutedBanner.replace("{date}", formatDateSafe(mutedUntil))}
+            </span>
+          </div>
+        )}
+
         {/* MENU TAB */}
         {tab === "menu" && (
           <div className="space-y-5">
             {/* Hero Banner */}
-            <div className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-[#3A1F1C] via-[#5a2f2b] to-[#A33852] text-cream-50 p-5 shadow-soft min-h-[170px] flex items-end">
-              <div className="absolute inset-0 opacity-30" style={{backgroundImage: "radial-gradient(circle at 20% 20%, #f2d3a7 0, transparent 35%), radial-gradient(circle at 80% 30%, #f7b7c5 0, transparent 30%)"}} />
+            <div className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-[#10261B] via-[#20392C] to-[#7A4130] text-cream-50 p-5 shadow-soft min-h-[170px] flex items-end">
+              <div className="absolute inset-0 opacity-30" style={{backgroundImage: "radial-gradient(circle at 20% 20%, #d2b375 0, transparent 35%), radial-gradient(circle at 80% 30%, #c9a08a 0, transparent 30%)"}} />
               <div className="absolute -right-4 -top-4 w-28 h-28 rounded-full border border-white/10" />
               <div className="absolute -right-8 -top-8 w-40 h-40 rounded-full border border-white/10" />
               <div className="relative z-10 max-w-[78%]">
@@ -562,7 +618,7 @@ export default function OlajaApp() {
                 </p>
               </div>
               <div className="absolute right-3 bottom-3 w-24 h-24 rounded-3xl overflow-hidden rotate-6 shadow-2xl ring-4 ring-white/10">
-                <Image src="/logo.jpg" alt="Olaja" width={96} height={96} className="w-full h-full object-cover" />
+                <Image src="/taskinkitob-logo.png" alt="TaskinKitob" width={96} height={96} className="w-full h-full object-cover" />
               </div>
             </div>
 
@@ -685,7 +741,7 @@ export default function OlajaApp() {
                       <div className="p-3 flex-1 flex flex-col">
                         <div className="flex-1 cursor-pointer" onClick={() => setSelectedProduct(p)}>
                           <p className="text-[10px] font-semibold text-caramel-600 uppercase tracking-wide mb-0.5">
-                            {CATEGORIES.find((c) => c.id === p.category)?.[lang] || "Tort"}
+                            {CATEGORIES.find((c) => c.id === p.category)?.[lang] || "Kitob"}
                           </p>
                           <h3 className="font-bold text-[13px] text-cocoa-900 line-clamp-2 leading-snug min-h-[34px]">
                             {getProductName(p)}
@@ -708,7 +764,7 @@ export default function OlajaApp() {
                             </button>
                           ) : (
                             <div className="mt-2 w-full max-w-[190px] mx-auto flex items-center justify-center gap-3 bg-cocoa-900 text-cream-50 rounded-full px-2 py-1.5 shadow-md shadow-cocoa-900/15">
-                              <button onClick={() => updateQty(p.id, -1)} className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-white/10 active:scale-90 transition flex-shrink-0" aria-label="−">
+                              <button onClick={() => updateQty(p.id, -1)} className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-white/10 active:scale-90 transition flex-shrink-0" aria-label="âˆ’">
                                 <Minus className="w-3.5 h-3.5" />
                               </button>
                               <span className="text-[13px] font-extrabold tabular-nums min-w-[18px] text-center">{qty}</span>
@@ -871,6 +927,14 @@ export default function OlajaApp() {
                   <div>
                     <p className="text-[11px] font-semibold text-caramel-600 uppercase tracking-[0.18em]">{t.checkoutEyebrow}</p>
                     <h3 className="font-serif text-xl font-bold text-cocoa-900">{t.checkoutTitle}</h3>
+                  </div>
+
+                  <div className="rounded-xl bg-cream-50 border border-cream-200 px-3 py-2 text-[11px] leading-relaxed text-cocoa-700/80">
+                    <span className="font-bold text-cocoa-900">{t.cakeLimitTitle}: </span>
+                    {t.cakeLimitInfo
+                      .replace("{used}", String(cakeLimit.used))
+                      .replace("{max}", String(cakeLimit.max))
+                      .replace("{remaining}", String(cakeLimit.remaining))}
                   </div>
 
                   <div className="space-y-3">
@@ -1074,7 +1138,7 @@ export default function OlajaApp() {
                     <div className="bg-cream-50 rounded-2xl p-3 space-y-1.5">
                       {order.items.map((it, idx) => (
                         <div key={idx} className="flex justify-between text-[12px] text-cocoa-800">
-                          <span className="truncate pr-2">{it.product_name} <span className="text-cocoa-700/50">× {it.quantity}</span></span>
+                          <span className="truncate pr-2">{it.product_name} <span className="text-cocoa-700/50">Ã— {it.quantity}</span></span>
                           <span className="font-semibold whitespace-nowrap">{formatPrice(it.unit_price * it.quantity)} {t.currency}</span>
                         </div>
                       ))}
@@ -1101,6 +1165,7 @@ export default function OlajaApp() {
             onProductsChanged={loadProducts}
             settings={settings}
             onSettingsChanged={setSettings}
+            isSuperAdmin={isSuperAdmin}
           />
         )}
       </main>
@@ -1108,11 +1173,11 @@ export default function OlajaApp() {
       {/* Product Detail Modal */}
       {selectedProduct && (
         <div
-          className="fixed inset-0 z-50 bg-[#2a1614]/45 backdrop-blur-[4px] flex items-end sm:items-center justify-center"
+          className="fixed inset-0 z-50 bg-[#10261b]/45 backdrop-blur-[4px] flex items-end sm:items-center justify-center"
           onClick={() => setSelectedProduct(null)}
         >
           <div
-            className="bg-[#FFF9F4] w-full max-w-md rounded-t-[30px] sm:rounded-[30px] overflow-hidden shadow-2xl animate-fade-up max-h-[92vh] overflow-y-auto no-scrollbar"
+            className="bg-[#FBF8F1] w-full max-w-md rounded-t-[30px] sm:rounded-[30px] overflow-hidden shadow-2xl animate-fade-up max-h-[92vh] overflow-y-auto no-scrollbar"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="relative aspect-[4/3.8] bg-cream-100">
@@ -1143,7 +1208,7 @@ export default function OlajaApp() {
               <div className="w-10 h-1 bg-cream-300 rounded-full mx-auto -mt-1 mb-1 sm:hidden" />
               <div>
                 <p className="text-[11px] font-bold text-caramel-600 uppercase tracking-[0.18em] mb-1">
-                  {CATEGORIES.find((c) => c.id === selectedProduct.category)?.[lang] || "Tort"}
+                  {CATEGORIES.find((c) => c.id === selectedProduct.category)?.[lang] || "Kitob"}
                 </p>
                 <h3 className="font-serif text-[28px] font-bold text-cocoa-900 leading-tight">
                   {getProductName(selectedProduct)}
@@ -1217,7 +1282,7 @@ export default function OlajaApp() {
       <nav className="fixed bottom-0 left-0 right-0 z-40 glass border-t border-cream-200/70 max-w-md mx-auto safe-bottom">
         <div className={`grid ${isAdmin ? "grid-cols-5" : "grid-cols-4"} px-2 pt-2 pb-1`}>
           {[
-            { id: "menu" as MainTab, label: t.tabMenu, icon: CakeSlice },
+            { id: "menu" as MainTab, label: t.tabMenu, icon: BookOpen },
             { id: "favorites" as MainTab, label: t.tabFavorites, icon: Heart },
             { id: "cart" as MainTab, label: t.tabCart, icon: ShoppingBag, badge: cartCount },
             { id: "orders" as MainTab, label: t.tabOrders, icon: ClipboardList },
