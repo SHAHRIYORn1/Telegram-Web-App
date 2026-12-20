@@ -27,6 +27,14 @@ import {
   Clock,
   Truck,
   AlertCircle,
+  Settings,
+  Languages,
+  Palette,
+  Type,
+  Sun,
+  Moon,
+  Cloud,
+  TreePine,
 } from "lucide-react";
 import { AppSettings, Order, Product } from "@/types";
 import { CATEGORIES, LANG_LABELS, Lang, TRANSLATIONS } from "@/lib/i18n";
@@ -58,6 +66,30 @@ declare global {
 }
 
 type MainTab = "menu" | "favorites" | "cart" | "orders" | "admin";
+type FontSizePref = "sm" | "md" | "lg" | "xl";
+type ThemePref = "light" | "sand" | "sky" | "dark";
+
+const FONT_OPTIONS: { id: FontSizePref; labelKey: keyof typeof TRANSLATIONS.uz; preview: number }[] = [
+  { id: "sm", labelKey: "prefFontSm", preview: 12 },
+  { id: "md", labelKey: "prefFontMd", preview: 15 },
+  { id: "lg", labelKey: "prefFontLg", preview: 19 },
+  { id: "xl", labelKey: "prefFontXl", preview: 23 },
+];
+
+const THEME_OPTIONS: {
+  id: ThemePref;
+  labelKey: keyof typeof TRANSLATIONS.uz;
+  page: string;
+  accent: string;
+  ink: string;
+  meta: string;
+  icon: React.ComponentType<{ className?: string }>;
+}[] = [
+  { id: "light", labelKey: "prefThemeLight", page: "#F7F3EA", accent: "#B58F4A", ink: "#10261B", meta: "#F7F3EA", icon: Sun },
+  { id: "sand", labelKey: "prefThemeSand", page: "#FCF4E4", accent: "#D6963C", ink: "#3A281B", meta: "#FAF3E6", icon: TreePine },
+  { id: "sky", labelKey: "prefThemeSky", page: "#F1F6FB", accent: "#4A89C6", ink: "#13233A", meta: "#F1F6FB", icon: Cloud },
+  { id: "dark", labelKey: "prefThemeDark", page: "#111815", accent: "#D07A5A", ink: "#F4F0E7", meta: "#111815", icon: Moon },
+];
 
 interface CartItem {
   product: Product;
@@ -99,6 +131,12 @@ export default function TaskinKitobApp() {
   // Welcome screen
   const [showWelcome, setShowWelcome] = useState(true);
   const [welcomeName, setWelcomeName] = useState<string>("");
+
+  // User preferences (settings sheet)
+  const [showSettings, setShowSettings] = useState(false);
+  const [theme, setTheme] = useState<ThemePref>("light");
+  const [fontSize, setFontSize] = useState<FontSizePref>("md");
+  const [prefsReady, setPrefsReady] = useState(false);
 
   // Catalog filters & modal
   const [search, setSearch] = useState("");
@@ -172,6 +210,34 @@ export default function TaskinKitobApp() {
   useEffect(() => {
     localStorage.setItem("taskinkitob_lang", lang);
   }, [lang]);
+
+  // Load saved appearance preferences after mount (head script already applied them pre-paint)
+  useEffect(() => {
+    const savedTheme = localStorage.getItem("taskinkitob_theme") as ThemePref | null;
+    if (savedTheme && ["light", "sand", "sky", "dark"].includes(savedTheme)) {
+      setTheme(savedTheme);
+    }
+    const savedFont = localStorage.getItem("taskinkitob_fontsize") as FontSizePref | null;
+    if (savedFont && ["sm", "md", "lg", "xl"].includes(savedFont)) {
+      setFontSize(savedFont);
+    }
+    setPrefsReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (!prefsReady) return;
+    document.documentElement.setAttribute("data-theme", theme);
+    localStorage.setItem("taskinkitob_theme", theme);
+    const meta = document.querySelector('meta[name="themeColor"], meta[name="theme-color"]');
+    const opt = THEME_OPTIONS.find((o) => o.id === theme);
+    if (meta && opt) meta.setAttribute("content", opt.meta);
+  }, [theme, prefsReady]);
+
+  useEffect(() => {
+    if (!prefsReady) return;
+    document.documentElement.setAttribute("data-font", fontSize);
+    localStorage.setItem("taskinkitob_fontsize", fontSize);
+  }, [fontSize, prefsReady]);
 
   useEffect(() => {
     localStorage.setItem("taskinkitob_cart", JSON.stringify(cart));
@@ -483,14 +549,14 @@ export default function TaskinKitobApp() {
       {/* WELCOME / START OVERLAY */}
       {showWelcome && (
         <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center">
-          <div className="absolute inset-0 bg-[#10261b]/55 backdrop-blur-[6px]" onClick={dismissWelcome} />
-          <div className="relative w-full max-w-md mx-auto bg-[#FBF8F1] rounded-t-[2rem] sm:rounded-[2rem] px-6 pt-6 pb-8 shadow-2xl animate-fade-up">
+          <div className="absolute inset-0 bg-black/55 backdrop-blur-[6px]" onClick={dismissWelcome} />
+          <div className="relative w-full max-w-md mx-auto bg-surface rounded-t-[2rem] sm:rounded-[2rem] px-6 pt-6 pb-8 shadow-2xl animate-fade-up">
             <div className="w-12 h-1.5 bg-cream-300 rounded-full mx-auto mb-5 sm:hidden" />
             <div className="flex flex-col items-center text-center">
               <div className="relative mb-4">
                 <div className="absolute inset-0 bg-caramel-400/30 blur-2xl rounded-full scale-150" />
                 <div className="relative w-28 h-28 rounded-full p-1 bg-gradient-to-br from-caramel-300 via-cream-100 to-berry-400 shadow-glow">
-                  <div className="w-full h-full rounded-full overflow-hidden bg-cream-100 ring-4 ring-white">
+                  <div className="w-full h-full rounded-full overflow-hidden bg-cream-100 ring-4 ring-surface">
                     <Image
                       src="/taskinkitob-logo.png"
                       alt="TaskinKitob"
@@ -501,15 +567,15 @@ export default function TaskinKitobApp() {
                     />
                   </div>
                 </div>
-                <div className="absolute -bottom-1 -right-1 w-9 h-9 bg-white rounded-full shadow-card flex items-center justify-center">
+                <div className="absolute -bottom-1 -right-1 w-9 h-9 bg-surface rounded-full shadow-card flex items-center justify-center">
                   <Sparkles className="w-4 h-4 text-caramel-500" />
                 </div>
               </div>
 
-              <p className="text-[11px] font-semibold tracking-[0.25em] text-caramel-600 uppercase mb-2">
+              <p className="text-[0.6875rem] font-semibold tracking-[0.25em] text-caramel-600 uppercase mb-2">
                 {t.welcomeTag}
               </p>
-              <h2 className="font-serif text-[28px] leading-tight font-bold text-cocoa-900 mb-2">
+              <h2 className="font-serif text-[1.75rem] leading-tight font-bold text-cocoa-900 mb-2">
                 {welcomeName ? t.welcomeTitleName.replace('{name}', welcomeName) : t.welcomeTitle}
               </h2>
               <p className="text-sm text-cocoa-700/75 leading-relaxed max-w-[280px] mb-6">
@@ -517,34 +583,34 @@ export default function TaskinKitobApp() {
               </p>
 
               <div className="grid grid-cols-3 gap-3 w-full mb-6">
-                <div className="bg-white rounded-2xl p-3 border border-cream-200/80 shadow-sm">
+                <div className="bg-surface rounded-2xl p-3 border border-cream-200/80 shadow-sm">
                   <div className="w-8 h-8 rounded-xl bg-berry-50 text-berry-500 flex items-center justify-center mx-auto mb-1.5">
                     <BookOpen className="w-4 h-4" />
                   </div>
-                  <p className="text-[10px] font-semibold text-cocoa-800 leading-tight">{t.featFresh}</p>
+                  <p className="text-[0.625rem] font-semibold text-cocoa-800 leading-tight">{t.featFresh}</p>
                 </div>
-                <div className="bg-white rounded-2xl p-3 border border-cream-200/80 shadow-sm">
+                <div className="bg-surface rounded-2xl p-3 border border-cream-200/80 shadow-sm">
                   <div className="w-8 h-8 rounded-xl bg-caramel-400/15 text-caramel-600 flex items-center justify-center mx-auto mb-1.5">
                     <Heart className="w-4 h-4" />
                   </div>
-                  <p className="text-[10px] font-semibold text-cocoa-800 leading-tight">{t.featLove}</p>
+                  <p className="text-[0.625rem] font-semibold text-cocoa-800 leading-tight">{t.featLove}</p>
                 </div>
-                <div className="bg-white rounded-2xl p-3 border border-cream-200/80 shadow-sm">
+                <div className="bg-surface rounded-2xl p-3 border border-cream-200/80 shadow-sm">
                   <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto mb-1.5">
                     <Truck className="w-4 h-4" />
                   </div>
-                  <p className="text-[10px] font-semibold text-cocoa-800 leading-tight">{t.featFast}</p>
+                  <p className="text-[0.625rem] font-semibold text-cocoa-800 leading-tight">{t.featFast}</p>
                 </div>
               </div>
 
               <button
                 onClick={dismissWelcome}
-                className="w-full py-4 rounded-2xl bg-gradient-to-r from-cocoa-900 via-cocoa-800 to-berry-600 text-cream-50 font-bold text-[15px] shadow-glow flex items-center justify-center gap-2 active:scale-[0.98] transition-transform"
+                className="w-full py-4 rounded-2xl bg-gradient-to-r from-cocoa-900 via-cocoa-800 to-berry-600 text-cream-50 font-bold text-[0.9375rem] shadow-glow flex items-center justify-center gap-2 active:scale-[0.98] transition-transform"
               >
                 {t.welcomeCta}
                 <ChevronRight className="w-4 h-4" />
               </button>
-              <p className="mt-3 text-[11px] text-cocoa-700/50">{t.welcomeNote}</p>
+              <p className="mt-3 text-[0.6875rem] text-cocoa-700/50">{t.welcomeNote}</p>
             </div>
           </div>
         </div>
@@ -554,35 +620,27 @@ export default function TaskinKitobApp() {
       <header className="sticky top-0 z-30 glass border-b border-cream-200/70 px-4 pt-3 pb-3">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="relative w-11 h-11 rounded-2xl overflow-hidden shadow-card ring-2 ring-white flex-shrink-0">
+            <div className="relative w-11 h-11 rounded-2xl overflow-hidden shadow-card ring-2 ring-surface flex-shrink-0">
               <Image src="/taskinkitob-logo.png" alt="TaskinKitob" width={44} height={44} className="w-full h-full object-cover" priority />
             </div>
             <div className="min-w-0">
-              <h1 className="font-serif font-bold text-[17px] leading-tight text-cocoa-900 truncate">
+              <h1 className="font-serif font-bold text-[1.0625rem] leading-tight text-cocoa-900 truncate">
                 {t.brandName}
               </h1>
-              <p className="text-[11px] text-caramel-600 font-semibold tracking-wide leading-tight">
+              <p className="text-[0.6875rem] text-caramel-600 font-semibold tracking-wide leading-tight">
                 {t.brandSub}
               </p>
             </div>
           </div>
 
-          {/* 3-Language Switcher */}
-          <div className="flex bg-white/80 p-1 rounded-2xl border border-cream-200 shadow-sm flex-shrink-0">
-            {(["uz", "uz_cyrl", "ru"] as Lang[]).map((l) => (
-              <button
-                key={l}
-                onClick={() => setLang(l)}
-                className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition-all ${
-                  lang === l
-                    ? "bg-cocoa-900 text-cream-50 shadow-sm"
-                    : "text-cocoa-700/70 hover:text-cocoa-900"
-                }`}
-              >
-                {LANG_LABELS[l]}
-              </button>
-            ))}
-          </div>
+          {/* Settings button (language, theme, font size live inside) */}
+          <button
+            onClick={() => { setShowSettings(true); haptic("light"); }}
+            aria-label={t.prefOpen}
+            className="relative w-11 h-11 rounded-2xl bg-surface border border-cream-200 shadow-sm flex items-center justify-center text-cocoa-900 active:scale-95 transition flex-shrink-0"
+          >
+            <Settings className="w-[1.1875rem] h-[1.1875rem]" />
+          </button>
         </div>
       </header>
 
@@ -591,7 +649,7 @@ export default function TaskinKitobApp() {
         {muted && (
           <div className="mb-3 flex items-start gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-rose-700">
             <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
-            <span className="text-[12px] font-semibold leading-relaxed">
+            <span className="text-[0.75rem] font-semibold leading-relaxed">
               {t.mutedBanner.replace("{date}", formatDateSafe(mutedUntil))}
             </span>
           </div>
@@ -601,19 +659,19 @@ export default function TaskinKitobApp() {
         {tab === "menu" && (
           <div className="space-y-5">
             {/* Hero Banner */}
-            <div className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-[#10261B] via-[#20392C] to-[#7A4130] text-cream-50 p-5 shadow-soft min-h-[170px] flex items-end">
+            <div className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-[#10261B] via-[#20392C] to-[#7A4130] text-[#FBF8F1] p-5 shadow-soft min-h-[170px] flex items-end">
               <div className="absolute inset-0 opacity-30" style={{backgroundImage: "radial-gradient(circle at 20% 20%, #d2b375 0, transparent 35%), radial-gradient(circle at 80% 30%, #c9a08a 0, transparent 30%)"}} />
               <div className="absolute -right-4 -top-4 w-28 h-28 rounded-full border border-white/10" />
               <div className="absolute -right-8 -top-8 w-40 h-40 rounded-full border border-white/10" />
               <div className="relative z-10 max-w-[78%]">
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/12 border border-white/10 text-[11px] font-semibold mb-3 backdrop-blur-sm">
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/12 border border-white/10 text-[0.6875rem] font-semibold mb-3 backdrop-blur-sm">
                   <span className="w-1.5 h-1.5 rounded-full bg-caramel-300 animate-pulse" />
                   {t.heroBadge}
                 </div>
-                <h2 className="font-serif text-[26px] font-bold leading-[1.15] mb-2">
+                <h2 className="font-serif text-[1.625rem] font-bold leading-[1.15] mb-2">
                   {t.heroTitle}
                 </h2>
-                <p className="text-[13px] text-cream-100/85 leading-relaxed max-w-[240px]">
+                <p className="text-[0.8125rem] text-[#F5EFE3]/85 leading-relaxed max-w-[240px]">
                   {t.heroSubtitle}
                 </p>
               </div>
@@ -630,7 +688,7 @@ export default function TaskinKitobApp() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder={t.searchPlaceholder}
-                className="w-full pl-11 pr-10 py-3.5 rounded-2xl bg-white border border-cream-200 text-[14px] text-cocoa-900 placeholder:text-cocoa-700/35 shadow-sm"
+                className="w-full pl-11 pr-10 py-3.5 rounded-2xl bg-surface border border-cream-200 text-[0.875rem] text-cocoa-900 placeholder:text-cocoa-700/35 shadow-sm"
               />
               {search && (
                 <button onClick={() => setSearch("")} className="absolute right-3 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-cream-100 flex items-center justify-center text-cocoa-700/60">
@@ -647,10 +705,10 @@ export default function TaskinKitobApp() {
                   <button
                     key={c.id}
                     onClick={() => { setCategory(c.id); haptic(); }}
-                    className={`px-4 py-2.5 rounded-full text-[12px] font-bold whitespace-nowrap transition-all border ${
+                    className={`px-4 py-2.5 rounded-full text-[0.75rem] font-bold whitespace-nowrap transition-all border ${
                       active
                         ? "bg-cocoa-900 text-cream-50 border-cocoa-900 shadow-md shadow-cocoa-900/10"
-                        : "bg-white text-cocoa-700/80 border-cream-200 hover:border-caramel-300"
+                        : "bg-surface text-cocoa-700/80 border-cream-200 hover:border-caramel-300"
                     }`}
                   >
                     {c[lang]}
@@ -662,10 +720,10 @@ export default function TaskinKitobApp() {
             {/* Section title */}
             <div className="flex items-end justify-between">
               <div>
-                <p className="text-[11px] font-semibold text-caramel-600 uppercase tracking-[0.18em]">{t.menuEyebrow}</p>
-                <h3 className="font-serif text-[22px] font-bold text-cocoa-900 leading-tight">{t.menuTitle}</h3>
+                <p className="text-[0.6875rem] font-semibold text-caramel-600 uppercase tracking-[0.18em]">{t.menuEyebrow}</p>
+                <h3 className="font-serif text-[1.375rem] font-bold text-cocoa-900 leading-tight">{t.menuTitle}</h3>
               </div>
-              <span className="text-[11px] font-semibold text-cocoa-700/50 bg-white px-2.5 py-1 rounded-full border border-cream-200">
+              <span className="text-[0.6875rem] font-semibold text-cocoa-700/50 bg-surface px-2.5 py-1 rounded-full border border-cream-200">
                 {t.itemsCount.replace('{count}', String(filteredProducts.length))}
               </span>
             </div>
@@ -674,7 +732,7 @@ export default function TaskinKitobApp() {
             {loadingProducts ? (
               <div className="grid grid-cols-2 gap-3">
                 {[1,2,3,4].map((i) => (
-                  <div key={i} className="bg-white rounded-[22px] border border-cream-200 overflow-hidden">
+                  <div key={i} className="bg-surface rounded-[22px] border border-cream-200 overflow-hidden">
                     <div className="aspect-[4/4.5] skeleton" />
                     <div className="p-3 space-y-2">
                       <div className="h-3 skeleton rounded-full w-4/5" />
@@ -685,7 +743,7 @@ export default function TaskinKitobApp() {
                 ))}
               </div>
             ) : filteredProducts.length === 0 ? (
-              <div className="bg-white rounded-3xl p-10 text-center border border-cream-200 shadow-sm">
+              <div className="bg-surface rounded-3xl p-10 text-center border border-cream-200 shadow-sm">
                 <div className="w-16 h-16 rounded-full bg-cream-100 flex items-center justify-center mx-auto mb-3">
                   <Search className="w-7 h-7 text-caramel-500" />
                 </div>
@@ -700,7 +758,7 @@ export default function TaskinKitobApp() {
                   return (
                     <div
                       key={p.id}
-                      className="bg-white rounded-[22px] border border-cream-200/80 overflow-hidden shadow-card flex flex-col animate-fade-up"
+                      className="bg-surface rounded-[22px] border border-cream-200/80 overflow-hidden shadow-card flex flex-col animate-fade-up"
                       style={{ animationDelay: `${Math.min(idx * 40, 320)}ms` }}
                     >
                       <div
@@ -715,7 +773,7 @@ export default function TaskinKitobApp() {
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-transparent pointer-events-none" />
                         {p.is_featured && (
-                          <span className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full bg-white/95 text-berry-600 text-[10px] font-extrabold shadow-sm flex items-center gap-1">
+                          <span className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full bg-surface/95 text-berry-600 text-[0.625rem] font-extrabold shadow-sm flex items-center gap-1">
                             <span className="w-1.5 h-1.5 rounded-full bg-berry-500" />
                             {t.bestseller}
                           </span>
@@ -725,7 +783,7 @@ export default function TaskinKitobApp() {
                             e.stopPropagation();
                             toggleFavorite(p.id);
                           }}
-                          className="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-white/95 backdrop-blur flex items-center justify-center shadow-sm active:scale-90 transition-transform"
+                          className="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-surface/95 backdrop-blur flex items-center justify-center shadow-sm active:scale-90 transition-transform"
                         >
                           <Heart
                             className={`w-4 h-4 transition ${
@@ -733,31 +791,31 @@ export default function TaskinKitobApp() {
                             }`}
                           />
                         </button>
-                        <span className="absolute bottom-2.5 left-2.5 px-2.5 py-1 rounded-lg bg-black/35 text-white text-[10px] font-semibold backdrop-blur-sm">
+                        <span className="absolute bottom-2.5 left-2.5 px-2.5 py-1 rounded-lg bg-black/35 text-white text-[0.625rem] font-semibold backdrop-blur-sm">
                           {p.weight}
                         </span>
                       </div>
 
                       <div className="p-3 flex-1 flex flex-col">
                         <div className="flex-1 cursor-pointer" onClick={() => setSelectedProduct(p)}>
-                          <p className="text-[10px] font-semibold text-caramel-600 uppercase tracking-wide mb-0.5">
+                          <p className="text-[0.625rem] font-semibold text-caramel-600 uppercase tracking-wide mb-0.5">
                             {CATEGORIES.find((c) => c.id === p.category)?.[lang] || "Kitob"}
                           </p>
-                          <h3 className="font-bold text-[13px] text-cocoa-900 line-clamp-2 leading-snug min-h-[34px]">
+                          <h3 className="font-bold text-[0.8125rem] text-cocoa-900 line-clamp-2 leading-snug min-h-[34px]">
                             {getProductName(p)}
                           </h3>
                         </div>
                         <div className="mt-auto pt-2 flex flex-col items-center min-w-0">
                           <div className="flex items-baseline justify-center gap-1.5 min-w-0">
-                            <span className="text-[17px] font-extrabold text-cocoa-900 leading-none tracking-tight truncate">
+                            <span className="text-[1.0625rem] font-extrabold text-cocoa-900 leading-none tracking-tight truncate">
                               {formatPrice(p.price)}
                             </span>
-                            <span className="text-[10px] font-semibold text-caramel-600 flex-shrink-0">{t.currency}</span>
+                            <span className="text-[0.625rem] font-semibold text-caramel-600 flex-shrink-0">{t.currency}</span>
                           </div>
                           {qty === 0 ? (
                             <button
                               onClick={() => addToCart(p)}
-                              className="mt-2 w-full max-w-[190px] mx-auto px-2 py-2.5 rounded-full bg-gradient-to-r from-cocoa-900 to-berry-600 text-cream-50 text-[11px] font-bold leading-tight text-center overflow-hidden whitespace-nowrap text-ellipsis shadow-md shadow-cocoa-900/15 active:scale-[0.98] transition-transform"
+                              className="mt-2 w-full max-w-[190px] mx-auto px-2 py-2.5 rounded-full bg-gradient-to-r from-cocoa-900 to-berry-600 text-cream-50 text-[0.6875rem] font-bold leading-tight text-center overflow-hidden whitespace-nowrap text-ellipsis shadow-md shadow-cocoa-900/15 active:scale-[0.98] transition-transform"
                               aria-label={t.orderCake}
                             >
                               {t.orderCake}
@@ -767,7 +825,7 @@ export default function TaskinKitobApp() {
                               <button onClick={() => updateQty(p.id, -1)} className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-white/10 active:scale-90 transition flex-shrink-0" aria-label="âˆ’">
                                 <Minus className="w-3.5 h-3.5" />
                               </button>
-                              <span className="text-[13px] font-extrabold tabular-nums min-w-[18px] text-center">{qty}</span>
+                              <span className="text-[0.8125rem] font-extrabold tabular-nums min-w-[18px] text-center">{qty}</span>
                               <button onClick={() => updateQty(p.id, 1)} className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-white/10 active:scale-90 transition flex-shrink-0" aria-label="+">
                                 <Plus className="w-3.5 h-3.5" />
                               </button>
@@ -786,11 +844,11 @@ export default function TaskinKitobApp() {
         {tab === "favorites" && (
           <div className="space-y-4 animate-fade-in">
             <div>
-              <p className="text-[11px] font-semibold text-caramel-600 uppercase tracking-[0.18em]">{t.tabFavorites}</p>
-              <h2 className="font-serif text-[26px] font-bold text-cocoa-900 leading-tight">{t.favoritesTitle}</h2>
+              <p className="text-[0.6875rem] font-semibold text-caramel-600 uppercase tracking-[0.18em]">{t.tabFavorites}</p>
+              <h2 className="font-serif text-[1.625rem] font-bold text-cocoa-900 leading-tight">{t.favoritesTitle}</h2>
             </div>
             {favoriteProducts.length === 0 ? (
-              <div className="bg-white rounded-[28px] p-10 text-center border border-cream-200 shadow-soft">
+              <div className="bg-surface rounded-[28px] p-10 text-center border border-cream-200 shadow-soft">
                 <div className="w-20 h-20 rounded-full bg-berry-50 flex items-center justify-center mx-auto mb-4">
                   <Heart className="w-9 h-9 text-berry-400" />
                 </div>
@@ -808,27 +866,27 @@ export default function TaskinKitobApp() {
                 {favoriteProducts.map((p) => {
                   const qty = getCartQty(p.id);
                   return (
-                    <div key={p.id} className="bg-white rounded-[22px] border border-cream-200/80 overflow-hidden shadow-card flex flex-col">
+                    <div key={p.id} className="bg-surface rounded-[22px] border border-cream-200/80 overflow-hidden shadow-card flex flex-col">
                       <div className="relative aspect-[4/4.5] bg-cream-100 cursor-pointer" onClick={() => setSelectedProduct(p)}>
                         <img src={p.image_url} alt={getProductName(p)} className="w-full h-full object-cover" />
                         <div className="absolute inset-0 bg-gradient-to-t from-black/20 via-transparent to-transparent" />
                         <button
                           onClick={(e) => { e.stopPropagation(); toggleFavorite(p.id); }}
-                          className="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-white/95 flex items-center justify-center shadow-sm"
+                          className="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-surface/95 flex items-center justify-center shadow-sm"
                         >
                           <Heart className="w-4 h-4 fill-berry-500 text-berry-500" />
                         </button>
                       </div>
                       <div className="p-3 flex-1 flex flex-col">
-                        <h3 className="font-bold text-[13px] text-cocoa-900 line-clamp-2 leading-snug min-h-[34px]">
+                        <h3 className="font-bold text-[0.8125rem] text-cocoa-900 line-clamp-2 leading-snug min-h-[34px]">
                           {getProductName(p)}
                         </h3>
-                        <p className="text-[15px] font-extrabold text-cocoa-900 mt-1">
-                          {formatPrice(p.price)} <span className="text-[10px] font-medium text-cocoa-700/55">{t.currency}</span>
+                        <p className="text-[0.9375rem] font-extrabold text-cocoa-900 mt-1">
+                          {formatPrice(p.price)} <span className="text-[0.625rem] font-medium text-cocoa-700/55">{t.currency}</span>
                         </p>
                         <button
                           onClick={() => addToCart(p)}
-                          className="mt-3 w-full py-2.5 rounded-xl bg-cream-100 hover:bg-cocoa-900 hover:text-cream-50 text-cocoa-900 font-bold text-[12px] transition-colors border border-cream-200"
+                          className="mt-3 w-full py-2.5 rounded-xl bg-cream-100 hover:bg-cocoa-900 hover:text-cream-50 text-cocoa-900 font-bold text-[0.75rem] transition-colors border border-cream-200"
                         >
                           {qty > 0 ? `${t.inCart} (${qty})` : t.addToCart}
                         </button>
@@ -845,12 +903,12 @@ export default function TaskinKitobApp() {
         {tab === "cart" && (
           <div className="space-y-4 animate-fade-in">
             <div>
-              <p className="text-[11px] font-semibold text-caramel-600 uppercase tracking-[0.18em]">{t.checkoutTitle}</p>
-              <h2 className="font-serif text-[26px] font-bold text-cocoa-900 leading-tight">{t.cartTitle}</h2>
+              <p className="text-[0.6875rem] font-semibold text-caramel-600 uppercase tracking-[0.18em]">{t.checkoutTitle}</p>
+              <h2 className="font-serif text-[1.625rem] font-bold text-cocoa-900 leading-tight">{t.cartTitle}</h2>
             </div>
 
             {orderSuccess ? (
-              <div className="bg-white rounded-[28px] p-8 text-center border border-emerald-100 shadow-soft space-y-4">
+              <div className="bg-surface rounded-[28px] p-8 text-center border border-emerald-100 shadow-soft space-y-4">
                 <div className="w-20 h-20 rounded-full bg-emerald-50 flex items-center justify-center mx-auto">
                   <CheckCircle2 className="w-10 h-10 text-emerald-500" />
                 </div>
@@ -874,7 +932,7 @@ export default function TaskinKitobApp() {
                 </div>
               </div>
             ) : cart.length === 0 ? (
-              <div className="bg-white rounded-[28px] p-10 text-center border border-cream-200 shadow-soft">
+              <div className="bg-surface rounded-[28px] p-10 text-center border border-cream-200 shadow-soft">
                 <div className="w-20 h-20 rounded-full bg-caramel-400/10 flex items-center justify-center mx-auto mb-4">
                   <ShoppingBag className="w-9 h-9 text-caramel-500" />
                 </div>
@@ -893,7 +951,7 @@ export default function TaskinKitobApp() {
                   {cart.map(({ product, quantity }) => (
                     <div
                       key={product.id}
-                      className="bg-white rounded-[22px] p-3 border border-cream-200/80 flex items-center gap-3 shadow-card"
+                      className="bg-surface rounded-[22px] p-3 border border-cream-200/80 flex items-center gap-3 shadow-card"
                     >
                       <img
                         src={product.image_url}
@@ -901,20 +959,20 @@ export default function TaskinKitobApp() {
                         className="w-[72px] h-[72px] rounded-2xl object-cover flex-shrink-0 bg-cream-100"
                       />
                       <div className="flex-1 min-w-0">
-                        <h3 className="font-bold text-[14px] text-cocoa-900 truncate">
+                        <h3 className="font-bold text-[0.875rem] text-cocoa-900 truncate">
                           {getProductName(product)}
                         </h3>
-                        <p className="text-[12px] text-cocoa-700/55 mt-0.5">{formatPrice(product.price)} {t.currency}</p>
-                        <p className="text-[14px] text-caramel-600 font-extrabold mt-1">
-                          {formatPrice(product.price * quantity)} <span className="text-[11px] font-semibold">{t.currency}</span>
+                        <p className="text-[0.75rem] text-cocoa-700/55 mt-0.5">{formatPrice(product.price)} {t.currency}</p>
+                        <p className="text-[0.875rem] text-caramel-600 font-extrabold mt-1">
+                          {formatPrice(product.price * quantity)} <span className="text-[0.6875rem] font-semibold">{t.currency}</span>
                         </p>
                       </div>
                       <div className="flex items-center gap-1 bg-cream-100 rounded-xl p-1 border border-cream-200">
-                        <button onClick={() => updateQty(product.id, -1)} className="w-8 h-8 flex items-center justify-center rounded-lg text-cocoa-900 hover:bg-white transition">
+                        <button onClick={() => updateQty(product.id, -1)} className="w-8 h-8 flex items-center justify-center rounded-lg text-cocoa-900 hover:bg-surface transition">
                           <Minus className="w-3.5 h-3.5" />
                         </button>
-                        <span className="text-[13px] font-bold w-5 text-center">{quantity}</span>
-                        <button onClick={() => updateQty(product.id, 1)} className="w-8 h-8 flex items-center justify-center rounded-lg text-cocoa-900 hover:bg-white transition">
+                        <span className="text-[0.8125rem] font-bold w-5 text-center">{quantity}</span>
+                        <button onClick={() => updateQty(product.id, 1)} className="w-8 h-8 flex items-center justify-center rounded-lg text-cocoa-900 hover:bg-surface transition">
                           <Plus className="w-3.5 h-3.5" />
                         </button>
                       </div>
@@ -923,13 +981,13 @@ export default function TaskinKitobApp() {
                 </div>
 
                 {/* Checkout Form */}
-                <form onSubmit={handlePlaceOrder} className="bg-white rounded-[28px] p-5 border border-cream-200/80 shadow-soft space-y-4">
+                <form onSubmit={handlePlaceOrder} className="bg-surface rounded-[28px] p-5 border border-cream-200/80 shadow-soft space-y-4">
                   <div>
-                    <p className="text-[11px] font-semibold text-caramel-600 uppercase tracking-[0.18em]">{t.checkoutEyebrow}</p>
+                    <p className="text-[0.6875rem] font-semibold text-caramel-600 uppercase tracking-[0.18em]">{t.checkoutEyebrow}</p>
                     <h3 className="font-serif text-xl font-bold text-cocoa-900">{t.checkoutTitle}</h3>
                   </div>
 
-                  <div className="rounded-xl bg-cream-50 border border-cream-200 px-3 py-2 text-[11px] leading-relaxed text-cocoa-700/80">
+                  <div className="rounded-xl bg-cream-50 border border-cream-200 px-3 py-2 text-[0.6875rem] leading-relaxed text-cocoa-700/80">
                     <span className="font-bold text-cocoa-900">{t.cakeLimitTitle}: </span>
                     {t.cakeLimitInfo
                       .replace("{used}", String(cakeLimit.used))
@@ -939,18 +997,18 @@ export default function TaskinKitobApp() {
 
                   <div className="space-y-3">
                     <label className="block">
-                      <span className="text-[12px] font-semibold text-cocoa-800 mb-1.5 flex items-center gap-1.5"><User className="w-3.5 h-3.5 text-caramel-500" />{t.yourName}</span>
+                      <span className="text-[0.75rem] font-semibold text-cocoa-800 mb-1.5 flex items-center gap-1.5"><User className="w-3.5 h-3.5 text-caramel-500" />{t.yourName}</span>
                       <input
                         type="text"
                         required
                         placeholder={t.namePlaceholder}
                         value={customerName}
                         onChange={(e) => setCustomerName(e.target.value)}
-                        className="w-full px-4 py-3.5 rounded-2xl border border-cream-200 bg-cream-50/50 text-[14px] text-cocoa-900 placeholder:text-cocoa-700/35"
+                        className="w-full px-4 py-3.5 rounded-2xl border border-cream-200 bg-cream-50/50 text-[0.875rem] text-cocoa-900 placeholder:text-cocoa-700/35"
                       />
                     </label>
                     <label className="block">
-                      <span className="text-[12px] font-semibold text-cocoa-800 mb-1.5 flex items-center gap-1.5"><Phone className="w-3.5 h-3.5 text-caramel-500" />{t.yourPhone}</span>
+                      <span className="text-[0.75rem] font-semibold text-cocoa-800 mb-1.5 flex items-center gap-1.5"><Phone className="w-3.5 h-3.5 text-caramel-500" />{t.yourPhone}</span>
                       <input
                         type="tel"
                         required
@@ -961,35 +1019,35 @@ export default function TaskinKitobApp() {
                         value={phone}
                         onFocus={() => { if (!phone || !phone.startsWith("+998")) setPhone("+998 "); }}
                         onChange={(e) => handlePhoneChange(e.target.value)}
-                        className="w-full px-4 py-3.5 rounded-2xl border border-cream-200 bg-cream-50/50 text-[14px] text-cocoa-900 placeholder:text-cocoa-700/35 tracking-wide"
+                        className="w-full px-4 py-3.5 rounded-2xl border border-cream-200 bg-cream-50/50 text-[0.875rem] text-cocoa-900 placeholder:text-cocoa-700/35 tracking-wide"
                       />
                     </label>
                     <label className="block">
-                      <span className="text-[12px] font-semibold text-cocoa-800 mb-1.5 flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5 text-caramel-500" />{t.yourAddress}</span>
+                      <span className="text-[0.75rem] font-semibold text-cocoa-800 mb-1.5 flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5 text-caramel-500" />{t.yourAddress}</span>
                       <input
                         type="text"
                         required
                         placeholder={t.addressPlaceholder}
                         value={address}
                         onChange={(e) => setAddress(e.target.value)}
-                        className="w-full px-4 py-3.5 rounded-2xl border border-cream-200 bg-cream-50/50 text-[14px] text-cocoa-900 placeholder:text-cocoa-700/35"
+                        className="w-full px-4 py-3.5 rounded-2xl border border-cream-200 bg-cream-50/50 text-[0.875rem] text-cocoa-900 placeholder:text-cocoa-700/35"
                       />
                     </label>
                     <label className="block">
-                      <span className="text-[12px] font-semibold text-cocoa-800 mb-1.5 flex items-center gap-1.5"><MessageCircle className="w-3.5 h-3.5 text-caramel-500" />{t.yourComment}</span>
+                      <span className="text-[0.75rem] font-semibold text-cocoa-800 mb-1.5 flex items-center gap-1.5"><MessageCircle className="w-3.5 h-3.5 text-caramel-500" />{t.yourComment}</span>
                       <textarea
                         rows={2}
                         placeholder={t.commentPlaceholder}
                         value={comment}
                         onChange={(e) => setComment(e.target.value)}
-                        className="w-full px-4 py-3 rounded-2xl border border-cream-200 bg-cream-50/50 text-[14px] text-cocoa-900 placeholder:text-cocoa-700/35 resize-none"
+                        className="w-full px-4 py-3 rounded-2xl border border-cream-200 bg-cream-50/50 text-[0.875rem] text-cocoa-900 placeholder:text-cocoa-700/35 resize-none"
                       />
                     </label>
                   </div>
 
                   {/* Payment Options */}
                   <div className="space-y-2.5 pt-1">
-                    <div className="text-[13px] font-bold text-cocoa-900">{t.paymentMethod}</div>
+                    <div className="text-[0.8125rem] font-bold text-cocoa-900">{t.paymentMethod}</div>
                     <div className="grid grid-cols-2 gap-2.5">
                       <button
                         type="button"
@@ -997,17 +1055,17 @@ export default function TaskinKitobApp() {
                         className={`relative p-3.5 rounded-2xl border text-left transition-all ${
                           paymentMethod === "cash_on_delivery"
                             ? "border-cocoa-900 bg-cream-100 shadow-sm ring-1 ring-cocoa-900/10"
-                            : "border-cream-200 bg-white hover:border-cream-300"
+                            : "border-cream-200 bg-surface hover:border-cream-300"
                         }`}
                       >
                         {paymentMethod === "cash_on_delivery" && (
-                          <span className="absolute top-2.5 right-2.5 w-5 h-5 rounded-full bg-cocoa-900 text-white flex items-center justify-center"><Check className="w-3 h-3" /></span>
+                          <span className="absolute top-2.5 right-2.5 w-5 h-5 rounded-full bg-cocoa-900 text-cream-50 flex items-center justify-center"><Check className="w-3 h-3" /></span>
                         )}
                         <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-2">
                           <Banknote className="w-5 h-5" />
                         </div>
-                        <div className="text-[12px] font-bold text-cocoa-900 leading-snug">{t.payOnDelivery}</div>
-                        <div className="text-[10px] text-cocoa-700/60 mt-1 leading-snug">{t.payOnDeliveryDesc}</div>
+                        <div className="text-[0.75rem] font-bold text-cocoa-900 leading-snug">{t.payOnDelivery}</div>
+                        <div className="text-[0.625rem] text-cocoa-700/60 mt-1 leading-snug">{t.payOnDeliveryDesc}</div>
                       </button>
 
                       <button
@@ -1016,60 +1074,60 @@ export default function TaskinKitobApp() {
                         className={`relative p-3.5 rounded-2xl border text-left transition-all ${
                           paymentMethod === "prepayment"
                             ? "border-cocoa-900 bg-cream-100 shadow-sm ring-1 ring-cocoa-900/10"
-                            : "border-cream-200 bg-white hover:border-cream-300"
+                            : "border-cream-200 bg-surface hover:border-cream-300"
                         }`}
                       >
                         {paymentMethod === "prepayment" && (
-                          <span className="absolute top-2.5 right-2.5 w-5 h-5 rounded-full bg-cocoa-900 text-white flex items-center justify-center"><Check className="w-3 h-3" /></span>
+                          <span className="absolute top-2.5 right-2.5 w-5 h-5 rounded-full bg-cocoa-900 text-cream-50 flex items-center justify-center"><Check className="w-3 h-3" /></span>
                         )}
                         <div className="w-10 h-10 rounded-xl bg-caramel-400/15 text-caramel-600 flex items-center justify-center mb-2">
                           <CreditCard className="w-5 h-5" />
                         </div>
-                        <div className="text-[12px] font-bold text-cocoa-900 leading-snug">{t.prepayment}</div>
-                        <div className="text-[10px] text-cocoa-700/60 mt-1 leading-snug">{t.prepaymentDesc}</div>
+                        <div className="text-[0.75rem] font-bold text-cocoa-900 leading-snug">{t.prepayment}</div>
+                        <div className="text-[0.625rem] text-cocoa-700/60 mt-1 leading-snug">{t.prepaymentDesc}</div>
                       </button>
                     </div>
 
                     {paymentMethod === "prepayment" && (
-                      <div className="bg-gradient-to-br from-cream-100 to-white border border-caramel-400/30 rounded-2xl p-4 space-y-2 animate-fade-in">
-                        <div className="text-[11px] font-semibold text-cocoa-700/70 uppercase tracking-wide">{t.cardInfoTitle}</div>
+                      <div className="bg-gradient-to-br from-cream-100 to-surface border border-caramel-400/30 rounded-2xl p-4 space-y-2 animate-fade-in">
+                        <div className="text-[0.6875rem] font-semibold text-cocoa-700/70 uppercase tracking-wide">{t.cardInfoTitle}</div>
                         <div className="flex items-center justify-between gap-3">
                           <div>
-                            <div className="font-mono font-bold text-[16px] text-cocoa-900 tracking-wide">
+                            <div className="font-mono font-bold text-[1rem] text-cocoa-900 tracking-wide">
                               {settings.prepayment_card}
                             </div>
-                            <div className="text-[12px] text-cocoa-700/70 mt-0.5">
+                            <div className="text-[0.75rem] text-cocoa-700/70 mt-0.5">
                               {settings.prepayment_holder}
                             </div>
                           </div>
                           <button
                             type="button"
                             onClick={copyCardNumber}
-                            className="px-3.5 py-2.5 rounded-xl bg-cocoa-900 text-cream-50 text-[11px] font-bold flex items-center gap-1.5 active:scale-95 transition-transform flex-shrink-0"
+                            className="px-3.5 py-2.5 rounded-xl bg-cocoa-900 text-cream-50 text-[0.6875rem] font-bold flex items-center gap-1.5 active:scale-95 transition-transform flex-shrink-0"
                           >
                             {copiedCard ? <><Check className="w-3.5 h-3.5" />{t.copied}</> : <><Copy className="w-3.5 h-3.5" />{t.copyCard}</>}
                           </button>
                         </div>
-                        <p className="text-[10px] text-cocoa-700/55">{t.paymentNote}</p>
+                        <p className="text-[0.625rem] text-cocoa-700/55">{t.paymentNote}</p>
                       </div>
                     )}
                   </div>
 
                   {checkoutError && (
-                    <div className="bg-rose-50 text-rose-700 text-[12px] font-medium px-4 py-3 rounded-xl border border-rose-100">
+                    <div className="bg-rose-50 text-rose-700 text-[0.75rem] font-medium px-4 py-3 rounded-xl border border-rose-100">
                       {checkoutError}
                     </div>
                   )}
 
                   <div className="pt-3 border-t border-dashed border-cream-300 space-y-2">
-                    <div className="flex items-center justify-between text-[13px] text-cocoa-700/70">
+                    <div className="flex items-center justify-between text-[0.8125rem] text-cocoa-700/70">
                       <span>{t.itemsSummary.replace('{count}', String(cartCount))}</span>
                       <span>{formatPrice(cartTotal)} {t.currency}</span>
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="text-[15px] font-bold text-cocoa-900">{t.total}</span>
-                      <span className="text-[22px] font-extrabold text-cocoa-900 font-serif">
-                        {formatPrice(cartTotal)} <span className="text-[13px] font-sans font-semibold text-cocoa-700/60">{t.currency}</span>
+                      <span className="text-[0.9375rem] font-bold text-cocoa-900">{t.total}</span>
+                      <span className="text-[1.375rem] font-extrabold text-cocoa-900 font-serif">
+                        {formatPrice(cartTotal)} <span className="text-[0.8125rem] font-sans font-semibold text-cocoa-700/60">{t.currency}</span>
                       </span>
                     </div>
                   </div>
@@ -1077,12 +1135,12 @@ export default function TaskinKitobApp() {
                   <button
                     type="submit"
                     disabled={submittingOrder}
-                    className="w-full py-4 rounded-2xl bg-gradient-to-r from-cocoa-900 via-cocoa-800 to-berry-600 text-cream-50 font-bold text-[15px] shadow-glow flex items-center justify-center gap-2 disabled:opacity-70 active:scale-[0.99] transition-transform"
+                    className="w-full py-4 rounded-2xl bg-gradient-to-r from-cocoa-900 via-cocoa-800 to-berry-600 text-cream-50 font-bold text-[0.9375rem] shadow-glow flex items-center justify-center gap-2 disabled:opacity-70 active:scale-[0.99] transition-transform"
                   >
                     {submittingOrder ? <Loader2 className="w-5 h-5 animate-spin" /> : <CheckCircle2 className="w-5 h-5" />}
                     {submittingOrder ? t.placingOrder : t.placeOrder}
                   </button>
-                  <p className="text-[10px] text-center text-cocoa-700/45">{t.orderFootnote}</p>
+                  <p className="text-[0.625rem] text-center text-cocoa-700/45">{t.orderFootnote}</p>
                 </form>
               </>
             )}
@@ -1092,11 +1150,11 @@ export default function TaskinKitobApp() {
         {tab === "orders" && (
           <div className="space-y-4 animate-fade-in">
             <div>
-              <p className="text-[11px] font-semibold text-caramel-600 uppercase tracking-[0.18em]">{t.ordersEyebrow}</p>
-              <h2 className="font-serif text-[26px] font-bold text-cocoa-900 leading-tight">{t.ordersTitle}</h2>
+              <p className="text-[0.6875rem] font-semibold text-caramel-600 uppercase tracking-[0.18em]">{t.ordersEyebrow}</p>
+              <h2 className="font-serif text-[1.625rem] font-bold text-cocoa-900 leading-tight">{t.ordersTitle}</h2>
             </div>
             {orders.length === 0 ? (
-              <div className="bg-white rounded-[28px] p-10 text-center border border-cream-200 shadow-soft">
+              <div className="bg-surface rounded-[28px] p-10 text-center border border-cream-200 shadow-soft">
                 <div className="w-20 h-20 rounded-full bg-caramel-400/10 flex items-center justify-center mx-auto mb-4">
                   <ClipboardList className="w-9 h-9 text-caramel-500" />
                 </div>
@@ -1109,17 +1167,17 @@ export default function TaskinKitobApp() {
                 const currentIdx = steps.indexOf(order.status);
                 const meta = statusMeta(order.status);
                 return (
-                  <div key={order.id} className="bg-white rounded-[24px] p-4 border border-cream-200/80 shadow-card space-y-3">
+                  <div key={order.id} className="bg-surface rounded-[24px] p-4 border border-cream-200/80 shadow-card space-y-3">
                     <div className="flex justify-between items-start gap-3">
                       <div>
                         <div className="flex items-center gap-2">
-                          <span className="font-extrabold text-[15px] text-cocoa-900">{t.orderNumber} #{order.id}</span>
+                          <span className="font-extrabold text-[0.9375rem] text-cocoa-900">{t.orderNumber} #{order.id}</span>
                         </div>
-                        <p className="text-[11px] text-cocoa-700/50 mt-0.5">
+                        <p className="text-[0.6875rem] text-cocoa-700/50 mt-0.5">
                           {new Date(order.created_at).toLocaleString("uz-UZ", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })}
                         </p>
                       </div>
-                      <span className={`inline-flex items-center gap-1.5 text-[11px] font-bold px-3 py-1.5 rounded-full ${meta.bg} ${meta.text}`}>
+                      <span className={`inline-flex items-center gap-1.5 text-[0.6875rem] font-bold px-3 py-1.5 rounded-full ${meta.bg} ${meta.text}`}>
                         <span className={`w-1.5 h-1.5 rounded-full ${meta.dot}`} />
                         {meta.label}
                       </span>
@@ -1137,7 +1195,7 @@ export default function TaskinKitobApp() {
 
                     <div className="bg-cream-50 rounded-2xl p-3 space-y-1.5">
                       {order.items.map((it, idx) => (
-                        <div key={idx} className="flex justify-between text-[12px] text-cocoa-800">
+                        <div key={idx} className="flex justify-between text-[0.75rem] text-cocoa-800">
                           <span className="truncate pr-2">{it.product_name} <span className="text-cocoa-700/50">Ã— {it.quantity}</span></span>
                           <span className="font-semibold whitespace-nowrap">{formatPrice(it.unit_price * it.quantity)} {t.currency}</span>
                         </div>
@@ -1145,9 +1203,9 @@ export default function TaskinKitobApp() {
                     </div>
 
                     <div className="flex justify-between items-center pt-1">
-                      <span className="text-[13px] font-semibold text-cocoa-700/70">{t.total}</span>
-                      <span className="text-[17px] font-extrabold text-cocoa-900">
-                        {formatPrice(order.total_amount)} <span className="text-[11px] font-semibold text-cocoa-700/55">{t.currency}</span>
+                      <span className="text-[0.8125rem] font-semibold text-cocoa-700/70">{t.total}</span>
+                      <span className="text-[1.0625rem] font-extrabold text-cocoa-900">
+                        {formatPrice(order.total_amount)} <span className="text-[0.6875rem] font-semibold text-cocoa-700/55">{t.currency}</span>
                       </span>
                     </div>
                   </div>
@@ -1173,11 +1231,11 @@ export default function TaskinKitobApp() {
       {/* Product Detail Modal */}
       {selectedProduct && (
         <div
-          className="fixed inset-0 z-50 bg-[#10261b]/45 backdrop-blur-[4px] flex items-end sm:items-center justify-center"
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-[4px] flex items-end sm:items-center justify-center"
           onClick={() => setSelectedProduct(null)}
         >
           <div
-            className="bg-[#FBF8F1] w-full max-w-md rounded-t-[30px] sm:rounded-[30px] overflow-hidden shadow-2xl animate-fade-up max-h-[92vh] overflow-y-auto no-scrollbar"
+            className="bg-surface w-full max-w-md rounded-t-[30px] sm:rounded-[30px] overflow-hidden shadow-2xl animate-fade-up max-h-[92vh] overflow-y-auto no-scrollbar"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="relative aspect-[4/3.8] bg-cream-100">
@@ -1189,17 +1247,17 @@ export default function TaskinKitobApp() {
               <div className="absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-black/5 pointer-events-none" />
               <button
                 onClick={() => setSelectedProduct(null)}
-                className="absolute top-3 right-3 w-9 h-9 rounded-full bg-white/95 flex items-center justify-center text-cocoa-900 shadow-md active:scale-90 transition"
+                className="absolute top-3 right-3 w-9 h-9 rounded-full bg-surface/95 flex items-center justify-center text-cocoa-900 shadow-md active:scale-90 transition"
               >
                 <X className="w-4 h-4" />
               </button>
               <div className="absolute top-3 left-3 flex gap-2">
                 {selectedProduct.is_featured && (
-                  <span className="px-3 py-1.5 rounded-full bg-white/95 text-berry-600 text-[11px] font-extrabold shadow-sm">{t.bestseller}</span>
+                  <span className="px-3 py-1.5 rounded-full bg-surface/95 text-berry-600 text-[0.6875rem] font-extrabold shadow-sm">{t.bestseller}</span>
                 )}
               </div>
               <div className="absolute bottom-3 left-3">
-                <span className="px-3 py-1.5 rounded-full bg-black/35 backdrop-blur-sm text-white text-[11px] font-semibold">
+                <span className="px-3 py-1.5 rounded-full bg-black/35 backdrop-blur-sm text-white text-[0.6875rem] font-semibold">
                   {selectedProduct.weight}
                 </span>
               </div>
@@ -1207,28 +1265,28 @@ export default function TaskinKitobApp() {
             <div className="p-5 space-y-4">
               <div className="w-10 h-1 bg-cream-300 rounded-full mx-auto -mt-1 mb-1 sm:hidden" />
               <div>
-                <p className="text-[11px] font-bold text-caramel-600 uppercase tracking-[0.18em] mb-1">
+                <p className="text-[0.6875rem] font-bold text-caramel-600 uppercase tracking-[0.18em] mb-1">
                   {CATEGORIES.find((c) => c.id === selectedProduct.category)?.[lang] || "Kitob"}
                 </p>
-                <h3 className="font-serif text-[28px] font-bold text-cocoa-900 leading-tight">
+                <h3 className="font-serif text-[1.75rem] font-bold text-cocoa-900 leading-tight">
                   {getProductName(selectedProduct)}
                 </h3>
               </div>
-              <p className="text-[14px] text-cocoa-700/75 leading-relaxed">
+              <p className="text-[0.875rem] text-cocoa-700/75 leading-relaxed">
                 {getProductDesc(selectedProduct) || t.productFallbackDesc}
               </p>
 
               <div className="flex items-center gap-4 py-3 border-y border-cream-200">
                 <div className="flex-1">
-                  <p className="text-[11px] text-cocoa-700/55 font-medium mb-0.5">{t.priceLabel}</p>
-                  <div className="text-[24px] font-extrabold text-cocoa-900 font-serif leading-none">
-                    {formatPrice(selectedProduct.price)} <span className="text-[13px] font-sans font-semibold text-cocoa-700/55">{t.currency}</span>
+                  <p className="text-[0.6875rem] text-cocoa-700/55 font-medium mb-0.5">{t.priceLabel}</p>
+                  <div className="text-[1.5rem] font-extrabold text-cocoa-900 font-serif leading-none">
+                    {formatPrice(selectedProduct.price)} <span className="text-[0.8125rem] font-sans font-semibold text-cocoa-700/55">{t.currency}</span>
                   </div>
                 </div>
                 <div className="w-px h-10 bg-cream-200" />
                 <div className="flex-1">
-                  <p className="text-[11px] text-cocoa-700/55 font-medium mb-0.5">{t.weightLabel}</p>
-                  <p className="text-[16px] font-bold text-cocoa-900">{selectedProduct.weight}</p>
+                  <p className="text-[0.6875rem] text-cocoa-700/55 font-medium mb-0.5">{t.weightLabel}</p>
+                  <p className="text-[1rem] font-bold text-cocoa-900">{selectedProduct.weight}</p>
                 </div>
               </div>
 
@@ -1238,19 +1296,163 @@ export default function TaskinKitobApp() {
                   className={`w-14 h-14 rounded-2xl border flex items-center justify-center transition-all active:scale-95 flex-shrink-0 ${
                     favoriteIds.includes(selectedProduct.id)
                       ? "bg-berry-50 border-berry-100 text-berry-500"
-                      : "bg-white border-cream-200 text-cocoa-700/60"
+                      : "bg-surface border-cream-200 text-cocoa-700/60"
                   }`}
                 >
                   <Heart className={`w-5 h-5 ${favoriteIds.includes(selectedProduct.id) ? "fill-berry-500" : ""}`} />
                 </button>
                 <button
                   onClick={() => { addToCart(selectedProduct); setSelectedProduct(null); }}
-                  className="flex-1 min-w-0 py-4 px-2 rounded-2xl bg-gradient-to-r from-cocoa-900 to-berry-600 text-cream-50 font-bold text-[14px] shadow-glow flex items-center justify-center gap-2 active:scale-[0.99] transition-transform overflow-hidden"
+                  className="flex-1 min-w-0 py-4 px-2 rounded-2xl bg-gradient-to-r from-cocoa-900 to-berry-600 text-cream-50 font-bold text-[0.875rem] shadow-glow flex items-center justify-center gap-2 active:scale-[0.99] transition-transform overflow-hidden"
                 >
                   <ShoppingBag className="w-5 h-5 flex-shrink-0" />
                   <span className="truncate">{t.orderCake}</span>
                 </button>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* SETTINGS SHEET */}
+      {showSettings && (
+        <div
+          className="fixed inset-0 z-[70] bg-black/55 backdrop-blur-[4px] flex items-end sm:items-center justify-center"
+          onClick={() => setShowSettings(false)}
+        >
+          <div
+            className="bg-surface w-full max-w-md rounded-t-[30px] sm:rounded-[30px] shadow-2xl animate-fade-up max-h-[92vh] overflow-y-auto no-scrollbar border border-cream-200/60"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="sticky top-0 z-10 glass px-5 pt-5 pb-3 border-b border-cream-200/70">
+              <div className="w-10 h-1.5 bg-cream-300 rounded-full mx-auto mb-4 sm:hidden" />
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-cocoa-900 to-berry-600 text-cream-50 flex items-center justify-center flex-shrink-0 shadow-md">
+                    <Settings className="w-[1.125rem] h-[1.125rem]" />
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className="font-serif text-[1.375rem] font-bold text-cocoa-900 leading-tight">{t.prefTitle}</h3>
+                    <p className="text-[0.6875rem] text-cocoa-700/60 truncate">{t.prefSubtitle}</p>
+                  </div>
+                </div>
+                <button
+                  onClick={() => setShowSettings(false)}
+                  aria-label="Close"
+                  className="w-9 h-9 rounded-full bg-cream-100 text-cocoa-900 flex items-center justify-center active:scale-90 transition flex-shrink-0 border border-cream-200"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            <div className="p-5 space-y-4">
+              {/* Language */}
+              <section className="bg-cream-50 rounded-2xl p-4 border border-cream-200/80 space-y-3">
+                <div className="flex items-center gap-2 text-[0.75rem] font-bold text-cocoa-900">
+                  <Languages className="w-4 h-4 text-caramel-600" />
+                  {t.prefLanguage}
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  {(["uz", "uz_cyrl", "ru"] as Lang[]).map((l) => {
+                    const active = lang === l;
+                    return (
+                      <button
+                        key={l}
+                        onClick={() => { setLang(l); haptic("light"); }}
+                        className={`relative py-3 px-1 rounded-xl text-[0.75rem] font-bold border transition-all active:scale-[0.98] ${
+                          active
+                            ? "bg-cocoa-900 text-cream-50 border-cocoa-900 shadow-sm"
+                            : "bg-surface text-cocoa-700 border-cream-200"
+                        }`}
+                      >
+                        {LANG_LABELS[l]}
+                        {active && (
+                          <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-berry-600 text-cream-50 flex items-center justify-center ring-2 ring-surface">
+                            <Check className="w-2.5 h-2.5" />
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+
+              {/* Appearance */}
+              <section className="bg-cream-50 rounded-2xl p-4 border border-cream-200/80 space-y-3">
+                <div className="flex items-center gap-2 text-[0.75rem] font-bold text-cocoa-900">
+                  <Palette className="w-4 h-4 text-caramel-600" />
+                  {t.prefAppearance}
+                </div>
+                <div className="grid grid-cols-4 gap-2">
+                  {THEME_OPTIONS.map((opt) => {
+                    const Icon = opt.icon;
+                    const active = theme === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        onClick={() => { setTheme(opt.id); haptic("light"); }}
+                        className={`relative rounded-2xl p-2 border transition-all active:scale-[0.97] ${
+                          active
+                            ? "border-berry-500 ring-2 ring-berry-500/30 shadow-sm"
+                            : "border-cream-200 hover:border-cream-300"
+                        }`}
+                      >
+                        <div
+                          className="h-14 rounded-xl relative overflow-hidden flex items-end p-1.5"
+                          style={{ backgroundColor: opt.page }}
+                        >
+                          <div className="w-full rounded-lg px-1.5 py-1 flex items-center gap-1" style={{ backgroundColor: opt.accent }}>
+                            <span style={{ color: opt.ink }} className="flex items-center">
+                              <Icon className="w-3 h-3" />
+                            </span>
+                            <span className="h-1.5 flex-1 rounded-full" style={{ backgroundColor: opt.ink, opacity: 0.75 }} />
+                          </div>
+                          {active && (
+                            <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-berry-600 text-cream-50 flex items-center justify-center shadow">
+                              <Check className="w-2.5 h-2.5" />
+                            </span>
+                          )}
+                        </div>
+                        <div className={`mt-1.5 text-center text-[0.625rem] font-bold truncate ${active ? "text-cocoa-900" : "text-cocoa-700/70"}`}>
+                          {t[opt.labelKey]}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+
+              {/* Font size */}
+              <section className="bg-cream-50 rounded-2xl p-4 border border-cream-200/80 space-y-3">
+                <div className="flex items-center gap-2 text-[0.75rem] font-bold text-cocoa-900">
+                  <Type className="w-4 h-4 text-caramel-600" />
+                  {t.prefFontSize}
+                </div>
+                <div className="grid grid-cols-4 gap-2">
+                  {FONT_OPTIONS.map((opt) => {
+                    const active = fontSize === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        onClick={() => { setFontSize(opt.id); haptic("light"); }}
+                        className={`relative rounded-2xl py-2.5 px-1 border transition-all active:scale-[0.97] flex flex-col items-center justify-end gap-1.5 min-h-[4.5rem] ${
+                          active
+                            ? "bg-cocoa-900 text-cream-50 border-cocoa-900 shadow-sm"
+                            : "bg-surface text-cocoa-900 border-cream-200 hover:border-cream-300"
+                        }`}
+                      >
+                        <span className="font-serif font-bold leading-none" style={{ fontSize: `${opt.preview}px` }}>Aa</span>
+                        <span className={`text-[0.625rem] font-bold leading-tight text-center ${active ? "text-cream-50/90" : "text-cocoa-700/70"}`}>
+                          {t[opt.labelKey]}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+
+              <p className="text-center text-[0.625rem] text-cocoa-700/50">{t.prefSavedHint}</p>
             </div>
           </div>
         </div>
@@ -1264,12 +1466,12 @@ export default function TaskinKitobApp() {
               <span className="w-7 h-7 rounded-lg bg-white/15 flex items-center justify-center flex-shrink-0">
                 <Check className="w-4 h-4" />
               </span>
-              <span className="text-[13px] font-semibold truncate">{toast.message}</span>
+              <span className="text-[0.8125rem] font-semibold truncate">{toast.message}</span>
             </div>
             {toast.actionLabel && toast.onAction && (
               <button
                 onClick={toast.onAction}
-                className="text-[12px] font-extrabold text-caramel-300 whitespace-nowrap px-2 py-1 rounded-lg hover:bg-white/10"
+                className="text-[0.75rem] font-extrabold text-caramel-300 whitespace-nowrap px-2 py-1 rounded-lg hover:bg-white/10"
               >
                 {toast.actionLabel}
               </button>
@@ -1302,12 +1504,12 @@ export default function TaskinKitobApp() {
                 <div className={`relative px-4 py-1.5 rounded-xl transition-all ${active ? "bg-berry-50" : ""}`}>
                   <Icon className={`w-[22px] h-[22px] ${active ? "stroke-[2.2]" : "stroke-[1.8]"}`} />
                   {badge > 0 && (
-                    <span className="absolute -top-1 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-berry-500 text-white text-[10px] font-extrabold flex items-center justify-center shadow-sm ring-2 ring-white">
+                    <span className="absolute -top-1 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-berry-600 text-cream-50 text-[0.625rem] font-extrabold flex items-center justify-center shadow-sm ring-2 ring-surface">
                       {badge}
                     </span>
                   )}
                 </div>
-                <span className={`text-[10px] mt-1 ${active ? "font-extrabold" : "font-semibold"}`}>{item.label}</span>
+                <span className={`text-[0.625rem] mt-1 ${active ? "font-extrabold" : "font-semibold"}`}>{item.label}</span>
               </button>
             );
           })}

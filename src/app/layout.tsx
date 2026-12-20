@@ -36,8 +36,19 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="uz" className={`${manrope.variable} ${lora.variable}`}>
+    <html
+      lang="uz"
+      data-theme="light"
+      data-font="md"
+      suppressHydrationWarning
+      className={`${manrope.variable} ${lora.variable}`}
+    >
       <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var t=localStorage.getItem('taskinkitob_theme');if(['light','sand','sky','dark'].indexOf(t)<0)t='light';document.documentElement.setAttribute('data-theme',t);var f=localStorage.getItem('taskinkitob_fontsize');if(['sm','md','lg','xl'].indexOf(f)<0)f='md';document.documentElement.setAttribute('data-font',f);}catch(e){}})();`,
+          }}
+        />
         <Script
           src="https://telegram.org/js/telegram-web-app.js"
           strategy="beforeInteractive"
