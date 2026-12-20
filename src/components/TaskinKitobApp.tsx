@@ -116,7 +116,7 @@ export default function TaskinKitobApp() {
   const [isSuperAdmin, setIsSuperAdmin] = useState<boolean>(false);
   const [muted, setMuted] = useState(false);
   const [mutedUntil, setMutedUntil] = useState<string | null>(null);
-  const [cakeLimit, setCakeLimit] = useState({ max: 3, used: 0, remaining: 3 });
+  const [cakeLimit, setCakeLimit] = useState({ max: 7, used: 0, remaining: 7 });
 
   const [products, setProducts] = useState<Product[]>([]);
   const [loadingProducts, setLoadingProducts] = useState<boolean>(true);
@@ -502,11 +502,11 @@ export default function TaskinKitobApp() {
           setCheckoutError(`${t.badWordsError} ${t.mutedBanner.replace("{date}", formatDateSafe(data.mutedUntil))}`);
         } else if (data.code === "order_limit") {
           setCakeLimit({
-            max: Number(data.limit) || 3,
+            max: Number(data.limit) || 7,
             used: Number(data.used) || 0,
             remaining: Number(data.remaining) || 0,
           });
-          setCheckoutError(t.limitReached.replace("{max}", String(data.limit || 3)));
+          setCheckoutError(t.limitReached.replace("{max}", String(data.limit || 7)));
         } else {
           setCheckoutError(t.orderError);
         }

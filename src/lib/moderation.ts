@@ -1,6 +1,6 @@
 import { ensureSchema, getPool } from "./db";
 
-export const DAILY_CAKE_LIMIT = 3;
+export const DAILY_CAKE_LIMIT = 7;
 export const MUTE_DAYS = 5;
 
 export interface MuteInfo {
