@@ -16,9 +16,9 @@ const lora = Lora({
 });
 
 export const metadata: Metadata = {
-  title: "TaskinKitob | Kitoblar do'koni",
+  title: "Kosmetika — Go'zallik do'koni",
   description:
-    "TaskinKitob — tanlangan kitoblar va tez yetkazib berish. Telegram Mini App orqali qulay buyurtma bering.",
+    "Kosmetika — kosmetika va parvarish mahsulotlarini onlayn buyurtma qiling. Tez yetkazib berish.",
 };
 
 export const viewport: Viewport = {
