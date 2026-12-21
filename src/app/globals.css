@@ -2,117 +2,133 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ---------- Editorial beauty palette ---------- */
+/* ---------- Theme palettes (RGB triplets) ---------- */
 :root,
 html[data-theme="light"] {
-  --c-cream-50: 249 247 242;
-  --c-cream-100: 243 239 231;
-  --c-cream-200: 226 219 207;
-  --c-cream-300: 203 193 177;
-  --c-cocoa-700: 92 90 82;
-  --c-cocoa-800: 49 48 43;
-  --c-cocoa-900: 27 26 23;
-  --c-caramel-300: 221 192 173;
-  --c-caramel-400: 190 142 118;
-  --c-caramel-500: 145 88 68;
-  --c-caramel-600: 112 62 47;
-  --c-berry-50: 246 237 241;
-  --c-berry-100: 233 214 222;
-  --c-berry-400: 154 87 118;
-  --c-berry-500: 118 55 87;
-  --c-berry-600: 88 38 66;
-  --c-pistachio-100: 235 239 230;
-  --c-pistachio-500: 122 139 116;
-  --c-surface: 255 254 251;
-  --c-page: 249 247 242;
-  --shadow-rgb: 27 26 23;
-  --glow-rgb: 118 55 87;
-  --glass-rgb: 255 254 251;
-  --glass-alpha: 1;
+  --c-cream-50: 251 248 241;
+  --c-cream-100: 245 239 227;
+  --c-cream-200: 233 223 204;
+  --c-cream-300: 217 201 172;
+  --c-cocoa-700: 51 80 63;
+  --c-cocoa-800: 32 57 44;
+  --c-cocoa-900: 16 38 27;
+  --c-caramel-300: 230 210 162;
+  --c-caramel-400: 210 179 117;
+  --c-caramel-500: 181 143 74;
+  --c-caramel-600: 143 107 46;
+  --c-berry-50: 250 241 237;
+  --c-berry-100: 243 225 217;
+  --c-berry-400: 181 115 91;
+  --c-berry-500: 154 88 65;
+  --c-berry-600: 122 65 48;
+  --c-pistachio-100: 237 243 234;
+  --c-pistachio-500: 124 154 120;
+  --c-surface: 255 255 255;
+  --c-page: 247 243 234;
+  --shadow-rgb: 16 38 27;
+  --glow-rgb: 154 88 65;
+  --glass-rgb: 255 253 248;
+  --glass-alpha: 0.82;
+  --bg-a: #faf7ef;
+  --bg-b: #f4efe3;
+  --glow1: rgba(181, 143, 74, 0.16);
+  --glow2: rgba(32, 57, 44, 0.08);
   color-scheme: light;
 }
 
 html[data-theme="sand"] {
-  --c-cream-50: 250 245 234;
-  --c-cream-100: 244 236 220;
-  --c-cream-200: 226 212 189;
-  --c-cream-300: 203 184 155;
-  --c-cocoa-700: 110 91 72;
-  --c-cocoa-800: 69 53 39;
-  --c-cocoa-900: 43 32 23;
-  --c-caramel-300: 226 190 142;
-  --c-caramel-400: 199 151 87;
-  --c-caramel-500: 159 105 48;
-  --c-caramel-600: 122 75 31;
-  --c-berry-50: 248 235 228;
-  --c-berry-100: 238 213 200;
-  --c-berry-400: 183 101 79;
-  --c-berry-500: 148 69 51;
-  --c-berry-600: 113 48 35;
-  --c-pistachio-100: 239 238 223;
-  --c-pistachio-500: 132 143 100;
-  --c-surface: 255 252 244;
-  --c-page: 250 245 234;
-  --shadow-rgb: 60 42 24;
-  --glow-rgb: 148 69 51;
-  --glass-rgb: 255 252 244;
-  --glass-alpha: 1;
+  --c-cream-50: 253 249 240;
+  --c-cream-100: 249 241 226;
+  --c-cream-200: 235 221 198;
+  --c-cream-300: 216 195 162;
+  --c-cocoa-700: 100 78 58;
+  --c-cocoa-800: 67 50 36;
+  --c-cocoa-900: 43 31 22;
+  --c-caramel-300: 240 220 170;
+  --c-caramel-400: 224 187 112;
+  --c-caramel-500: 200 150 62;
+  --c-caramel-600: 158 110 36;
+  --c-berry-50: 252 242 236;
+  --c-berry-100: 247 226 214;
+  --c-berry-400: 205 132 99;
+  --c-berry-500: 183 100 65;
+  --c-berry-600: 147 70 42;
+  --c-pistachio-100: 240 241 226;
+  --c-pistachio-500: 138 150 96;
+  --c-surface: 255 252 245;
+  --c-page: 250 243 230;
+  --shadow-rgb: 70 45 20;
+  --glow-rgb: 183 100 65;
+  --glass-rgb: 255 251 243;
+  --glass-alpha: 0.85;
+  --bg-a: #fdf7ea;
+  --bg-b: #f5ead6;
+  --glow1: rgba(200, 150, 62, 0.2);
+  --glow2: rgba(120, 80, 40, 0.08);
   color-scheme: light;
 }
 
 html[data-theme="sky"] {
-  --c-cream-50: 245 248 250;
-  --c-cream-100: 235 241 246;
-  --c-cream-200: 214 226 236;
-  --c-cream-300: 184 203 219;
-  --c-cocoa-700: 86 99 113;
-  --c-cocoa-800: 48 63 80;
-  --c-cocoa-900: 26 38 53;
-  --c-caramel-300: 193 213 231;
-  --c-caramel-400: 143 180 214;
-  --c-caramel-500: 92 138 184;
-  --c-caramel-600: 61 100 143;
-  --c-berry-50: 238 240 249;
-  --c-berry-100: 220 225 243;
-  --c-berry-400: 126 139 207;
-  --c-berry-500: 91 105 180;
-  --c-berry-600: 67 79 146;
-  --c-pistachio-100: 231 241 238;
-  --c-pistachio-500: 103 146 137;
+  --c-cream-50: 246 249 252;
+  --c-cream-100: 235 242 249;
+  --c-cream-200: 212 226 240;
+  --c-cream-300: 180 202 224;
+  --c-cocoa-700: 58 79 104;
+  --c-cocoa-800: 36 55 78;
+  --c-cocoa-900: 19 35 54;
+  --c-caramel-300: 189 214 238;
+  --c-caramel-400: 137 183 226;
+  --c-caramel-500: 74 137 198;
+  --c-caramel-600: 42 103 168;
+  --c-berry-50: 241 243 253;
+  --c-berry-100: 228 232 250;
+  --c-berry-400: 128 142 224;
+  --c-berry-500: 92 108 205;
+  --c-berry-600: 65 78 170;
+  --c-pistachio-100: 233 244 241;
+  --c-pistachio-500: 96 154 144;
   --c-surface: 255 255 255;
-  --c-page: 245 248 250;
-  --shadow-rgb: 26 38 53;
-  --glow-rgb: 91 105 180;
-  --glass-rgb: 255 255 255;
-  --glass-alpha: 1;
+  --c-page: 241 246 251;
+  --shadow-rgb: 20 45 80;
+  --glow-rgb: 92 108 205;
+  --glass-rgb: 248 251 255;
+  --glass-alpha: 0.84;
+  --bg-a: #f7fafd;
+  --bg-b: #edf3f9;
+  --glow1: rgba(74, 137, 198, 0.16);
+  --glow2: rgba(92, 108, 205, 0.08);
   color-scheme: light;
 }
 
 html[data-theme="dark"] {
-  --c-cream-50: 28 28 26;
-  --c-cream-100: 35 35 32;
-  --c-cream-200: 52 51 47;
-  --c-cream-300: 72 70 64;
-  --c-cocoa-700: 199 195 186;
-  --c-cocoa-800: 227 222 212;
-  --c-cocoa-900: 247 244 237;
-  --c-caramel-300: 221 192 173;
-  --c-caramel-400: 198 154 130;
-  --c-caramel-500: 184 126 102;
-  --c-caramel-600: 214 169 145;
-  --c-berry-50: 43 32 38;
-  --c-berry-100: 60 43 53;
-  --c-berry-400: 201 139 166;
-  --c-berry-500: 219 159 184;
-  --c-berry-600: 235 184 204;
-  --c-pistachio-100: 33 43 37;
-  --c-pistachio-500: 143 171 138;
-  --c-surface: 25 25 23;
-  --c-page: 17 17 16;
+  --c-cream-50: 26 34 30;
+  --c-cream-100: 32 42 37;
+  --c-cream-200: 49 63 56;
+  --c-cream-300: 69 88 78;
+  --c-cocoa-700: 201 213 205;
+  --c-cocoa-800: 226 235 228;
+  --c-cocoa-900: 244 240 231;
+  --c-caramel-300: 230 211 168;
+  --c-caramel-400: 212 181 122;
+  --c-caramel-500: 196 159 94;
+  --c-caramel-600: 228 194 131;
+  --c-berry-50: 46 33 29;
+  --c-berry-100: 62 43 37;
+  --c-berry-400: 228 152 128;
+  --c-berry-500: 218 128 103;
+  --c-berry-600: 208 114 88;
+  --c-pistachio-100: 32 45 38;
+  --c-pistachio-500: 140 175 140;
+  --c-surface: 31 41 36;
+  --c-page: 17 24 21;
   --shadow-rgb: 0 0 0;
-  --glow-rgb: 219 159 184;
-  --glass-rgb: 25 25 23;
-  --glass-alpha: 1;
+  --glow-rgb: 208 114 88;
+  --glass-rgb: 22 30 26;
+  --glass-alpha: 0.82;
+  --bg-a: #101714;
+  --bg-b: #151d19;
+  --glow1: rgba(208, 114, 88, 0.12);
+  --glow2: rgba(120, 150, 130, 0.07);
   color-scheme: dark;
 }
 
@@ -140,9 +156,15 @@ body {
   color: rgb(var(--c-cocoa-900));
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior-y: none;
+  scroll-behavior: smooth;
 }
 
 body {
+  background-image:
+    radial-gradient(900px 500px at 100% -10%, var(--glow1), transparent 60%),
+    radial-gradient(700px 420px at -10% 20%, var(--glow2), transparent 60%),
+    linear-gradient(180deg, var(--bg-a) 0%, var(--bg-b) 100%);
+  background-attachment: fixed;
   min-height: 100dvh;
 }
 
@@ -154,61 +176,107 @@ body {
   scrollbar-width: none;
 }
 
+/* Safe area for Telegram bottom bar */
 .safe-bottom {
-  padding-bottom: max(env(safe-area-inset-bottom), 8px);
+  padding-bottom: max(env(safe-area-inset-bottom), 10px);
 }
 
-/* Flat, opaque surfaces — no glass / glow slop */
+/* Premium glass card */
 .glass {
   background: rgb(var(--glass-rgb) / var(--glass-alpha));
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
 }
 
+/* Skeleton shimmer */
 .skeleton {
   background: linear-gradient(
     90deg,
     rgb(var(--c-cream-200)) 25%,
-    rgb(var(--c-cream-100)) 37%,
+    rgb(var(--c-cream-50)) 37%,
     rgb(var(--c-cream-200)) 63%
   );
   background-size: 400% 100%;
   animation: shimmer 1.4s ease-in-out infinite;
 }
 
-@keyframes shimmer {
-  0% { background-position: -200% 0; }
-  100% { background-position: 200% 0; }
+/* Soft image overlay */
+.img-fade::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(16, 38, 27, 0.38) 0%, rgba(16, 38, 27, 0) 55%);
+  pointer-events: none;
 }
 
+/* Focus ring */
 input:focus,
 textarea:focus,
 select:focus,
 button:focus-visible {
   outline: none;
-  box-shadow: none;
+  box-shadow: 0 0 0 3px rgb(var(--c-caramel-500) / 0.3);
 }
 
+/* Hide number arrows */
 input[type="number"]::-webkit-inner-spin-button,
 input[type="number"]::-webkit-outer-spin-button {
   -webkit-appearance: none;
   margin: 0;
 }
 
-/* Dark theme semantic tweaks */
+/* ---------- Dark theme polish for semantic soft badges ---------- */
 html[data-theme="dark"] .bg-emerald-50 {
-  background-color: rgb(16 185 129 / 0.12);
+  background-color: rgb(16 185 129 / 0.14);
 }
+html[data-theme="dark"] .bg-emerald-100 {
+  background-color: rgb(16 185 129 / 0.2);
+}
+html[data-theme="dark"] .border-emerald-100 {
+  border-color: rgb(16 185 129 / 0.28);
+}
+html[data-theme="dark"] .text-emerald-600,
 html[data-theme="dark"] .text-emerald-700 {
-  color: #7ee2b8;
+  color: #6ee7b7;
 }
 html[data-theme="dark"] .bg-rose-50 {
-  background-color: rgb(244 63 94 / 0.12);
+  background-color: rgb(244 63 94 / 0.14);
 }
+html[data-theme="dark"] .bg-rose-100 {
+  background-color: rgb(244 63 94 / 0.2);
+}
+html[data-theme="dark"] .border-rose-100,
+html[data-theme="dark"] .border-rose-200 {
+  border-color: rgb(244 63 94 / 0.3);
+}
+html[data-theme="dark"] .text-rose-600,
 html[data-theme="dark"] .text-rose-700 {
-  color: #f2a8b6;
+  color: #fda4af;
+}
+html[data-theme="dark"] .bg-amber-50,
+html[data-theme="dark"] .bg-amber-100 {
+  background-color: rgb(245 158 11 / 0.16);
+}
+html[data-theme="dark"] .text-amber-700,
+html[data-theme="dark"] .text-amber-800 {
+  color: #fcd34d;
+}
+html[data-theme="dark"] .bg-blue-50 {
+  background-color: rgb(59 130 246 / 0.15);
+}
+html[data-theme="dark"] .text-blue-600,
+html[data-theme="dark"] .text-blue-700 {
+  color: #93c5fd;
+}
+html[data-theme="dark"] .bg-purple-50 {
+  background-color: rgb(168 85 247 / 0.15);
+}
+html[data-theme="dark"] .text-purple-700 {
+  color: #d8b4fe;
 }
 html[data-theme="dark"] .bg-berry-50 {
-  background-color: rgb(219 159 184 / 0.12);
+  background-color: rgb(208 114 88 / 0.16);
 }
-html[data-theme="dark"] .bg-cream-50 {
-  background-color: rgb(var(--c-cream-100));
+html[data-theme="dark"] .bg-caramel-500.hover\:bg-caramel-600:hover {
+  background-color: rgb(var(--c-caramel-400));
 }

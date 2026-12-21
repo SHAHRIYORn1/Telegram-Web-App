@@ -45,9 +45,9 @@ const config: Config = {
         serif: ["var(--font-lora)", "Georgia", "serif"],
       },
       boxShadow: {
-        soft: "0 1px 0 rgb(var(--shadow-rgb) / 0.06)",
-        card: "0 0 0 1px rgb(var(--shadow-rgb) / 0.05)",
-        glow: "0 1px 0 rgb(var(--shadow-rgb) / 0.12)",
+        soft: "0 8px 28px rgb(var(--shadow-rgb) / 0.08)",
+        card: "0 6px 20px rgb(var(--shadow-rgb) / 0.07)",
+        glow: "0 10px 30px rgb(var(--glow-rgb) / 0.28)",
       },
       borderRadius: {
         "3xl": "1.75rem",
