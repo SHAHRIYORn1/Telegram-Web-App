@@ -3,7 +3,7 @@
 import React, { useEffect, useState, useCallback } from "react";
 import {
   BarChart3,
-  BookOpen,
+  Sparkles,
   CheckCircle2,
   ClipboardList,
   Plus,
@@ -411,7 +411,7 @@ export default function AdminPanel({
         <div className="grid grid-cols-5 gap-1 mt-3 bg-white/10 p-1 rounded-xl">
           {([
             { id: "orders", label: t.adminOrders, icon: ClipboardList },
-            { id: "products", label: t.adminProducts, icon: BookOpen },
+            { id: "products", label: t.adminProducts, icon: Sparkles },
             { id: "analytics", label: t.adminAnalytics, icon: BarChart3 },
             { id: "admins" as AdminTab, label: t.adminAccess, icon: ShieldCheck },
             { id: "settings", label: t.adminSettings, icon: Settings },

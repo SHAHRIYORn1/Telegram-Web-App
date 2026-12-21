@@ -10,7 +10,6 @@ import {
   Minus,
   ClipboardList,
   ShieldCheck,
-  BookOpen,
   Check,
   Copy,
   X,
@@ -169,14 +168,14 @@ export default function KosmetikaApp() {
     const seenWelcome = sessionStorage.getItem("kosmetika_welcome_seen");
     if (seenWelcome) setShowWelcome(false);
 
-    let gId = localStorage.getItem("taskinmahsulot_guest_id");
+    let gId = localStorage.getItem("kosmetika_guest_id");
     if (!gId) {
       gId = String(Math.floor(100000000 + Math.random() * 899999999));
-      localStorage.setItem("taskinmahsulot_guest_id", gId);
+      localStorage.setItem("kosmetika_guest_id", gId);
     }
     setGuestId(gId);
 
-    const savedCart = localStorage.getItem("taskinmahsulot_cart");
+    const savedCart = localStorage.getItem("kosmetika_cart");
     if (savedCart) {
       try {
         setCart(JSON.parse(savedCart));
@@ -240,7 +239,7 @@ export default function KosmetikaApp() {
   }, [fontSize, prefsReady]);
 
   useEffect(() => {
-    localStorage.setItem("taskinmahsulot_cart", JSON.stringify(cart));
+    localStorage.setItem("kosmetika_cart", JSON.stringify(cart));
   }, [cart]);
 
   const authHeaders = useMemo(() => {
@@ -583,7 +582,7 @@ export default function KosmetikaApp() {
               <div className="grid grid-cols-3 gap-3 w-full mb-6">
                 <div className="bg-surface rounded-2xl p-3 border border-cream-200/80 shadow-sm">
                   <div className="w-8 h-8 rounded-xl bg-berry-50 text-berry-500 flex items-center justify-center mx-auto mb-1.5">
-                    <BookOpen className="w-4 h-4" />
+                    <Sparkles className="w-4 h-4" />
                   </div>
                   <p className="text-[0.625rem] font-semibold text-cocoa-800 leading-tight">{t.featFresh}</p>
                 </div>
@@ -1482,7 +1481,7 @@ export default function KosmetikaApp() {
       <nav className="fixed bottom-0 left-0 right-0 z-40 glass border-t border-cream-200/70 max-w-md mx-auto safe-bottom">
         <div className={`grid ${isAdmin ? "grid-cols-5" : "grid-cols-4"} px-2 pt-2 pb-1`}>
           {[
-            { id: "menu" as MainTab, label: t.tabMenu, icon: BookOpen },
+            { id: "menu" as MainTab, label: t.tabMenu, icon: Sparkles },
             { id: "favorites" as MainTab, label: t.tabFavorites, icon: Heart },
             { id: "cart" as MainTab, label: t.tabCart, icon: ShoppingBag, badge: cartCount },
             { id: "orders" as MainTab, label: t.tabOrders, icon: ClipboardList },

@@ -1,7 +1,7 @@
-# Olaja To'rt Markazi — Telegram Mini App
+# Kosmetika — Telegram Mini App
 
 ## Project Overview
-- **Project Name:** Olaja To'rt Markazi (`olaja-tort-miniapp`)
+- **Project Name:** Kosmetika (`kosmetika-miniapp`)
 - **Stack:** Next.js (App Router, TypeScript), Tailwind CSS, PostgreSQL (Neon), Telegram WebApp SDK
 - **Languages:** Uzbek (Latin), Uzbek (Cyrillic), Russian
 

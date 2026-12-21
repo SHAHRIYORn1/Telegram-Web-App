@@ -1,4 +1,4 @@
-import KosmetikaApp from "@/components/TaskinKitobApp";
+import KosmetikaApp from "@/components/KosmetikaApp";
 
 export default function Home() {
   return <KosmetikaApp />;

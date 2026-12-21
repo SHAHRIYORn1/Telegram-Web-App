@@ -14,7 +14,7 @@ export async function GET() {
     const map = Object.fromEntries(res.rows.map((r) => [r.key, r.value]));
     return NextResponse.json({
       prepayment_card: map.prepayment_card || "8600 0000 0000 0000",
-      prepayment_holder: map.prepayment_holder || "TaskinKitob",
+      prepayment_holder: map.prepayment_holder || "Kosmetika",
     });
   } catch (err) {
     console.error("GET /api/settings error:", err);

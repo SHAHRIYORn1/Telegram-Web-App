@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 type Lang = "uz" | "uz_cyrl" | "ru";
 
-const APP_URL = process.env.APP_URL || "https://taskinmahsulot.vercel.app";
+const APP_URL = process.env.APP_URL || "https://taskinkitob.vercel.app";
 const RAW_BASE = process.env.NEXT_PUBLIC_APP_URL || APP_URL;
 const LOGO_URL = `${APP_URL}/logo.png`;
 
@@ -302,5 +302,5 @@ export async function POST(req: Request) {
 }
 
 export async function GET() {
-  return NextResponse.json({ ok: true, webhook: "taskinmahsulot" });
+  return NextResponse.json({ ok: true, webhook: "kosmetika" });
 }

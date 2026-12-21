@@ -11,9 +11,9 @@ const VALID_STATUSES = [
 
 const STATUS_MESSAGES: Record<string, { uz: string; uz_cyrl: string; ru: string }> = {
   delivered: {
-    uz: "✅ Buyurtmangiz #ID yetkazib berildi! TaskinKitobni tanlaganingiz uchun rahmat. Yoqimli o'qish tilaymiz!",
-    uz_cyrl: "✅ Буюртмангиз #ID етказиб берилди! TaskinKitobни танлаганингиз учун раҳмат. Ёқимли ўқиш тилаймиз!",
-    ru: "✅ Ваш заказ #ID доставлен! Спасибо, что выбрали TaskinKitob. Приятного чтения!",
+    uz: "✅ Buyurtmangiz #ID yetkazib berildi! Kosmetikani tanlaganingiz uchun rahmat. Go'zallik sizga hamroh bo'lsin!",
+    uz_cyrl: "✅ Буюртмангиз #ID етказиб берилди! Kosmetikaни танлаганингиз учун раҳмат. Гўзаллик сизга ҳамроҳ бўлсин!",
+    ru: "✅ Ваш заказ #ID доставлен! Спасибо, что выбрали Kosmetika. Пусть красота будет с вами!",
   },
   cancelled: {
     uz: "❌ Buyurtmangiz #ID bekor qilindi.",
