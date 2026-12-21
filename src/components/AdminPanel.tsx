@@ -406,7 +406,7 @@ export default function AdminPanel({
 
   return (
     <div className="space-y-4 pb-24">
-      <div className="bg-gradient-to-r from-cocoa-900 to-cocoa-700 text-cream-50 rounded-2xl p-4 shadow-md">
+      <div className="bg-cocoa-900 text-cream-50 border-l-2 border-caramel-400 p-4">
         <h2 className="font-serif text-lg font-bold">{t.adminTitle}</h2>
         <div className="grid grid-cols-5 gap-1 mt-3 bg-white/10 p-1 rounded-xl">
           {([
@@ -424,7 +424,7 @@ export default function AdminPanel({
                 onClick={() => setSubTab(tab.id as AdminTab)}
                 className={`flex flex-col items-center justify-center py-2 px-0.5 rounded-lg text-[0.59375rem] font-medium transition ${
                   active
-                    ? "bg-cream-50 text-cocoa-900 shadow-sm"
+                    ? "bg-cream-50 text-cocoa-900 "
                     : "text-cream-100/80 hover:bg-white/10"
                 }`}
               >
@@ -448,7 +448,7 @@ export default function AdminPanel({
               <button
                 key={f.id}
                 onClick={() => setStatusFilter(f.id)}
-                className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap border transition ${
+                className={`px-3 py-1.5  text-xs font-medium whitespace-nowrap border transition ${
                   statusFilter === f.id
                     ? "bg-cocoa-900 text-cream-50 border-cocoa-900"
                     : "bg-surface text-cocoa-700 border-cream-200"
@@ -464,14 +464,14 @@ export default function AdminPanel({
               <Loader2 className="w-6 h-6 animate-spin text-caramel-500" />
             </div>
           ) : filteredOrders.length === 0 ? (
-            <div className="bg-surface rounded-2xl p-8 text-center text-cocoa-700/70 border border-cream-200 text-sm">
+            <div className="border-l-2 border-berry-600 p-8 text-center text-cocoa-700/70 text-sm">
               {t.noData}
             </div>
           ) : (
             filteredOrders.map((order) => (
               <div
                 key={order.id}
-                className="bg-surface rounded-2xl p-4 border border-cream-200 shadow-sm space-y-3"
+                className="border-b border-cocoa-900/10 py-4 space-y-3"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
@@ -492,7 +492,7 @@ export default function AdminPanel({
                     </div>
                   </div>
                   <span
-                    className={`text-[0.6875rem] font-semibold px-2.5 py-1 rounded-full border ${
+                    className={`text-[0.6875rem] font-semibold px-2.5 py-1  border ${
                       statusBadgeColor[order.status]
                     }`}
                   >
@@ -571,7 +571,7 @@ export default function AdminPanel({
         <div className="space-y-3">
           <button
             onClick={() => setShowAddForm(!showAddForm)}
-            className="w-full py-3 rounded-2xl bg-caramel-500 hover:bg-caramel-600 text-[#10261B] font-semibold text-sm flex items-center justify-center gap-2 shadow-sm transition"
+            className="w-full py-3 bg-cocoa-900 hover:bg-berry-600 text-cream-50 text-[0.6875rem] font-bold uppercase tracking-[0.12em] flex items-center justify-center gap-2 transition-colors"
           >
             <Plus className="w-4 h-4" />
             {t.addCake}
@@ -580,7 +580,7 @@ export default function AdminPanel({
           {showAddForm && (
             <form
               onSubmit={handleCreateCake}
-              className="bg-surface rounded-2xl p-4 border border-cream-200 shadow-sm space-y-3"
+              className="border-b border-cocoa-900/10 py-4 space-y-3"
             >
               <input
                 type="text"
@@ -716,7 +716,7 @@ export default function AdminPanel({
               {products.map((p) => (
                 <div
                   key={p.id}
-                  className="bg-surface rounded-2xl p-3 border border-cream-200 flex items-center gap-3 shadow-sm"
+                  className="border-b border-cocoa-900/10 py-3 flex items-center gap-3"
                 >
                   <img
                     src={p.image_url}
@@ -733,7 +733,7 @@ export default function AdminPanel({
                     <div className="flex items-center gap-2 mt-1.5">
                       <button
                         onClick={() => toggleAvailability(p)}
-                        className={`text-[0.6875rem] px-2.5 py-0.5 rounded-full font-semibold ${
+                        className={`text-[0.6875rem] px-2.5 py-0.5  font-semibold ${
                           p.is_available
                             ? "bg-emerald-100 text-emerald-800"
                             : "bg-gray-100 text-gray-600"
@@ -773,7 +773,7 @@ export default function AdminPanel({
                 onClick={() => setPeriod(p.id)}
                 className={`py-2 px-2 rounded-lg text-xs font-semibold transition ${
                   period === p.id
-                    ? "bg-cocoa-900 text-cream-50 shadow-sm"
+                    ? "bg-cocoa-900 text-cream-50 "
                     : "text-cocoa-700"
                 }`}
               >
@@ -789,7 +789,7 @@ export default function AdminPanel({
           ) : (
             <>
               <div className="grid grid-cols-3 gap-2">
-                <div className="bg-surface rounded-2xl p-3 border border-cream-200 text-center shadow-sm">
+                <div className="border-b border-cocoa-900/10 py-3 text-center">
                   <div className="text-[0.6875rem] text-cocoa-700/70">
                     {t.totalSoldCakes}
                   </div>
@@ -797,7 +797,7 @@ export default function AdminPanel({
                     {analytics.summary.totalCakes} {t.pcs}
                   </div>
                 </div>
-                <div className="bg-surface rounded-2xl p-3 border border-cream-200 text-center shadow-sm">
+                <div className="border-b border-cocoa-900/10 py-3 text-center">
                   <div className="text-[0.6875rem] text-cocoa-700/70">
                     {t.totalOrdersCount}
                   </div>
@@ -805,7 +805,7 @@ export default function AdminPanel({
                     {analytics.summary.totalOrders}
                   </div>
                 </div>
-                <div className="bg-surface rounded-2xl p-3 border border-cream-200 text-center shadow-sm">
+                <div className="border-b border-cocoa-900/10 py-3 text-center">
                   <div className="text-[0.6875rem] text-cocoa-700/70">
                     {t.totalRevenue}
                   </div>
@@ -816,7 +816,7 @@ export default function AdminPanel({
               </div>
 
               {/* Bot audience */}
-              <div className="bg-surface rounded-2xl p-4 border border-cream-200 shadow-sm space-y-3">
+              <div className="border-b border-cocoa-900/10 py-4 space-y-3">
                 <div className="flex items-center gap-2 font-bold text-sm text-cocoa-900">
                   <Users className="w-4 h-4 text-caramel-600" />
                   {t.botUsersTitle}
@@ -842,15 +842,15 @@ export default function AdminPanel({
                 <div className="pt-1 border-t border-cream-200">
                   <p className="text-[0.625rem] font-semibold text-cocoa-700/60 mb-2">{t.langBreakdown}</p>
                   <div className="flex flex-wrap gap-1.5">
-                    <span className="px-2.5 py-1 rounded-full bg-cream-100 text-[0.6875rem] font-semibold text-cocoa-800">🇺🇿 O'zb: {analytics.botUsers.langUz}</span>
-                    <span className="px-2.5 py-1 rounded-full bg-cream-100 text-[0.6875rem] font-semibold text-cocoa-800">🇺🇿 Ўзб: {analytics.botUsers.langCyrl}</span>
-                    <span className="px-2.5 py-1 rounded-full bg-cream-100 text-[0.6875rem] font-semibold text-cocoa-800">🇷🇺 Рус: {analytics.botUsers.langRu}</span>
+                    <span className="px-2.5 py-1  bg-cream-100 text-[0.6875rem] font-semibold text-cocoa-800">🇺🇿 O'zb: {analytics.botUsers.langUz}</span>
+                    <span className="px-2.5 py-1  bg-cream-100 text-[0.6875rem] font-semibold text-cocoa-800">🇺🇿 Ўзб: {analytics.botUsers.langCyrl}</span>
+                    <span className="px-2.5 py-1  bg-cream-100 text-[0.6875rem] font-semibold text-cocoa-800">🇷🇺 Рус: {analytics.botUsers.langRu}</span>
                   </div>
                 </div>
               </div>
 
               {/* Top selling */}
-              <div className="bg-surface rounded-2xl p-4 border border-cream-200 shadow-sm space-y-3">
+              <div className="border-b border-cocoa-900/10 py-4 space-y-3">
                 <div className="flex items-center gap-2 font-bold text-sm text-cocoa-900">
                   <TrendingUp className="w-4 h-4 text-emerald-600" />
                   {t.topSelling}
@@ -872,9 +872,9 @@ export default function AdminPanel({
                               {p.sold_qty} {t.soldCount}
                             </span>
                           </div>
-                          <div className="w-full h-2 bg-cream-100 rounded-full overflow-hidden">
+                          <div className="w-full h-2 bg-cream-100  overflow-hidden">
                             <div
-                              className="h-full bg-gradient-to-r from-caramel-400 to-berry-500 rounded-full"
+                              className="h-full bg-berry-600"
                               style={{ width: `${pct}%` }}
                             />
                           </div>
@@ -886,7 +886,7 @@ export default function AdminPanel({
               </div>
 
               {/* Not selling */}
-              <div className="bg-surface rounded-2xl p-4 border border-cream-200 shadow-sm space-y-3">
+              <div className="border-b border-cocoa-900/10 py-4 space-y-3">
                 <div className="flex items-center gap-2 font-bold text-sm text-cocoa-900">
                   <AlertCircle className="w-4 h-4 text-amber-600" />
                   {t.notSelling}
@@ -913,7 +913,7 @@ export default function AdminPanel({
                             {p.price.toLocaleString("ru-RU")} {t.currency}
                           </div>
                         </div>
-                        <span className="text-[0.6875rem] px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-medium">
+                        <span className="text-[0.6875rem] px-2 py-0.5  bg-amber-100 text-amber-800 font-medium">
                           0 {t.pcs}
                         </span>
                       </div>
@@ -941,7 +941,7 @@ export default function AdminPanel({
                 </div>
               )}
 
-              <div className="bg-surface rounded-2xl p-4 border border-cream-200 shadow-sm space-y-3">
+              <div className="border-b border-cocoa-900/10 py-4 space-y-3">
                 <div className="flex items-center gap-2 font-bold text-sm text-cocoa-900">
                   <Users className="w-4 h-4 text-caramel-600" />
                   {t.statsTitle}
@@ -973,7 +973,7 @@ export default function AdminPanel({
               </div>
 
               {isSuperAdmin && adminData.isSuperAdmin && (
-                <form onSubmit={handleAddAdmin} className="bg-surface rounded-2xl p-4 border border-cream-200 shadow-sm space-y-3">
+                <form onSubmit={handleAddAdmin} className="border-b border-cocoa-900/10 py-4 space-y-3">
                   <div className="flex items-center gap-2 font-bold text-sm text-cocoa-900">
                     <UserPlus className="w-4 h-4 text-caramel-600" />
                     {t.addAdmin}
@@ -1007,7 +1007,7 @@ export default function AdminPanel({
                 </form>
               )}
 
-              <div className="bg-surface rounded-2xl p-4 border border-cream-200 shadow-sm space-y-2">
+              <div className="border-b border-cocoa-900/10 py-4 space-y-2">
                 <div className="flex items-center gap-2 font-bold text-sm text-cocoa-900 mb-1">
                   <ShieldCheck className="w-4 h-4 text-caramel-600" />
                   {t.adminList}
@@ -1025,7 +1025,7 @@ export default function AdminPanel({
                           ID: {a.telegramUserId}
                         </div>
                       </div>
-                      <span className={`px-2 py-0.5 rounded-full text-[0.625rem] font-bold ${
+                      <span className={`px-2 py-0.5  text-[0.625rem] font-bold ${
                         a.role === "super" ? "bg-caramel-400/20 text-caramel-600" : "bg-emerald-100 text-emerald-700"
                       }`}>
                         {a.role === "super" ? t.roleSuper : t.roleSub}
@@ -1045,7 +1045,7 @@ export default function AdminPanel({
                 )}
               </div>
 
-              <div className="bg-surface rounded-2xl p-4 border border-cream-200 shadow-sm space-y-2">
+              <div className="border-b border-cocoa-900/10 py-4 space-y-2">
                 <div className="flex items-center gap-2 font-bold text-sm text-cocoa-900 mb-1">
                   <Ban className="w-4 h-4 text-rose-500" />
                   {t.mutedUsersTitle}
@@ -1089,7 +1089,7 @@ export default function AdminPanel({
       {subTab === "settings" && (
         <form
           onSubmit={saveSettings}
-          className="bg-surface rounded-2xl p-4 border border-cream-200 shadow-sm space-y-3"
+          className="border-b border-cocoa-900/10 py-4 space-y-3"
         >
           <div>
             <label className="block text-xs font-semibold text-cocoa-800 mb-1">
